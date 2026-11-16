@@ -7,7 +7,7 @@ fake evaluator or a synthetic score.
 
 These tests verify that the modules work together and that P4 handles P3's evidence
 honestly. Passing them is NOT agronomic validation: P3's calendars, successions and
-thresholds are expert estimates awaiting agronomist review (docs/evaluator.md).
+thresholds are expert estimates awaiting agronomist review (docs/agriculture.md).
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ What this file verifies, in Python only:
 
 What it does NOT verify: the Next.js handler itself, Zod parsing in Node, React rendering
 or the browser flow. Those were checked with the Node harness described in
-docs/P4_IMPLEMENTATION_REPORT.md ("Full-stack integration audit"), which needs the
+a one-off Node harness during the 2026-11-14 full-stack integration audit, which needs the
 installed web dependencies; a browser flow needs running servers. Passing these tests is
 not agronomic validation.
 """
