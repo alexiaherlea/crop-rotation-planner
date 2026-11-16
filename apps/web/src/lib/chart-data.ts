@@ -129,6 +129,11 @@ export const REPLAY_METRICS: readonly (readonly [ReplayMetric, string])[] = [
   ["productivity", "Productivity"],
 ];
 
+/** CSS class giving a plan the same colour in every chart (presentation only). */
+export function planTone(plans: RotationPlan[], plan: RotationPlan, baseline = false) {
+  return baseline ? "chart-tone-base" : `chart-tone-${plans.indexOf(plan) + 1}`;
+}
+
 /** One line per plan (and the current rotation) from `plan.replay`, scores out of 100. */
 export function replaySeries(
   plans: RotationPlan[],
@@ -145,6 +150,8 @@ export function replaySeries(
       id: plan.id,
       label: isBaseline ? "Your current rotation" : plan.label,
       baseline: isBaseline,
+      /** Presentation only: the plan's fixed colour ("base" for the current rotation). */
+      tone: isBaseline ? "base" : String(plans.indexOf(plan) + 1),
       points: (plan.replay ?? []).map((season) => ({
         year: season.season_start_year,
         value: scorePercent(season.scores[metric]),

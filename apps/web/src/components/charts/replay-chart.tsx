@@ -7,6 +7,8 @@ export type ReplaySeries = {
   id: string;
   label: string;
   baseline?: boolean;
+  /** Fixed plan colour: "1"–"3" or "base" for the current rotation. */
+  tone?: string;
   points: { year: number; value: number | null }[];
 };
 
@@ -102,7 +104,7 @@ export default function ReplayChart({
                   </text>
                 ) : null,
               )}
-              {series.map((entry, position) => {
+              {series.map((entry) => {
                 let drawing = false;
                 const path = years
                   .map((year) => {
@@ -120,7 +122,7 @@ export default function ReplayChart({
                   .join(" ");
                 return (
                   <g
-                    className={`chart-tone-${position} ${entry.baseline ? "replay-baseline" : ""}`}
+                    className={`chart-tone-${entry.tone ?? (entry.baseline ? "base" : "1")} ${entry.baseline ? "replay-baseline" : ""}`}
                     key={entry.id}
                   >
                     <path
@@ -168,12 +170,12 @@ export default function ReplayChart({
           </label>
           <div className="chart-readout" role="status" aria-atomic="true">
             <strong>{years[selected]}</strong>
-            {series.map((entry, position) => {
+            {series.map((entry) => {
               const value = entry.points.find(
                 (point) => point.year === years[selected],
               )?.value;
               return (
-                <span key={entry.id} className={`chart-tone-${position}`}>
+                <span key={entry.id} className={`chart-tone-${entry.tone ?? (entry.baseline ? "base" : "1")}`}>
                   <i
                     className={entry.baseline ? "legend-dash" : "legend-line"}
                   />

@@ -820,3 +820,57 @@ test("Survival Mode and the money estimate share the results without mixing scor
   assert.ok(plain.available);
   assert.ok(!plain.notes.some((note) => note.includes("not money")));
 });
+
+// ---------------------------------------------------------------- Presentation (UI redesign)
+test("each plan keeps one fixed colour hook in every chart, with or without a current rotation", async () => {
+  const { planTone, replaySeries } = await import("../src/lib/chart-data");
+  const ScoreComparison = (await import("../src/components/charts/score-comparison")).default;
+  const full = resultSchema.parse(
+    JSON.parse(readFileSync(new URL("../../../packages/contracts/examples/recommendation-result.full.json", import.meta.url), "utf8")),
+  );
+  const plans = [1, 2, 3].map((n) => ({ ...full.plans[0], id: `plan-${n}`, label: `Plan ${n}` }));
+  assert.equal(planTone(plans, plans[0]), "chart-tone-1");
+  assert.equal(planTone(plans, plans[2]), "chart-tone-3");
+  assert.equal(planTone(plans, full.baseline!, true), "chart-tone-base");
+  const withBaseline = renderToStaticMarkup(createElement(ScoreComparison, { plans, baseline: full.baseline }));
+  const withoutBaseline = renderToStaticMarkup(createElement(ScoreComparison, { plans }));
+  for (const html of [withBaseline, withoutBaseline]) {
+    assert.match(html, /comparison-row chart-tone-1 /);
+    assert.match(html, /comparison-row chart-tone-3 /);
+  }
+  assert.match(withBaseline, /comparison-row chart-tone-base comparison-baseline/);
+  assert.doesNotMatch(withoutBaseline, /chart-tone-base/);
+  const series = replaySeries(plans, full.baseline, "water");
+  assert.deepEqual(series.map((entry) => entry.tone), ["base", "1", "2", "3"]);
+});
+
+test("plan cards expose their identity and confidence level for styling without changing text", () => {
+  const full = resultSchema.parse(
+    JSON.parse(readFileSync(new URL("../../../packages/contracts/examples/recommendation-result.full.json", import.meta.url), "utf8")),
+  );
+  const plan = renderToStaticMarkup(createElement(PlanCard, { plan: full.plans[0], number: 2 }));
+  assert.match(plan, /<article class="plan" data-plan="2">/);
+  assert.match(plan, new RegExp(`<p class="confidence" data-level="${full.plans[0].confidence}">Confidence level: `));
+  const baseline = renderToStaticMarkup(createElement(PlanCard, { plan: full.baseline!, baseline: true }));
+  assert.match(baseline, /<article class="plan baseline-plan" data-plan="baseline">/);
+});
+
+test("money notes stay complete but collapse under a counted summary", () => {
+  const result = resultSchema.parse({ ...survivalFixture(), mode: "computed" });
+  const plan = result.plans.find((entry) => entry.economics && entry.economics.notes.length > 0);
+  assert.ok(plan, "fixture has a plan with money notes");
+  const html = renderToStaticMarkup(createElement(PlanCard, { plan: plan!, number: 1 }));
+  const notes = plan!.economics!.notes;
+  assert.match(html, new RegExp(`<details class="plan-money-notes-details"><summary>Notes on these figures [(]${notes.length}[)]</summary><ul class="plan-money-notes">`));
+  const text = html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+  for (const note of notes) assert.ok(text.includes(note), note);
+});
+
+test("a failed calculation shows the returned reason and a next step", () => {
+  const html = renderToStaticMarkup(
+    createElement(RecommendationResults, { busy: false, error: "The analysis engine is not ready." }),
+  );
+  assert.match(html, /role="alert"/);
+  assert.match(html, /<p>The analysis engine is not ready\.<\/p>/);
+  assert.match(html, /Review your field details and press Calculate again\./);
+});

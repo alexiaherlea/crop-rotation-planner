@@ -110,6 +110,7 @@ More in `docs/development.md`.
 | [docs/agriculture.md](docs/agriculture.md) | Data sources, evaluation, recommendation, economics, assumptions, limitations |
 | [docs/features.md](docs/features.md) | Implemented and dormant features |
 | [docs/REFACTOR_CHANGELOG.md](docs/REFACTOR_CHANGELOG.md) | Record of the private-repository cleanup |
+| [docs/UI_REDESIGN_CHANGELOG.md](docs/UI_REDESIGN_CHANGELOG.md) | Design system, tokens and record of the UI redesign |
 | [AGENTS.md](AGENTS.md) | Rules for contributors and coding agents |
 
 CropPilot was originally developed collaboratively for the NASA Space Apps Challenge 2026;

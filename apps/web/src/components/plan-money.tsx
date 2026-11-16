@@ -63,11 +63,16 @@ export default function PlanMoney({ economics }: { economics?: PlanEconomics }) 
         </p>
       ))}
       {economics.notes.length > 0 && (
-        <ul className="plan-money-notes">
-          {economics.notes.map((text, index) => (
-            <li key={index}>{text}</li>
-          ))}
-        </ul>
+        <details className="plan-money-notes-details">
+          <summary>
+            Notes on these figures ({economics.notes.length})
+          </summary>
+          <ul className="plan-money-notes">
+            {economics.notes.map((text, index) => (
+              <li key={index}>{text}</li>
+            ))}
+          </ul>
+        </details>
       )}
       {!year.margin && (
         <a className="plan-money-add" href="#money-inputs" onClick={(event) => jumpTo(event, "money-inputs")}>

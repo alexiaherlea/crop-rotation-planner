@@ -150,8 +150,8 @@ docker compose -f compose.yaml -f infra/compose.production.yaml up -d --build --
 ```
 
 Before publishing anything: use unique credentials, `chmod 600 .env`, keep the
-PostgreSQL and Caddy volumes when replacing containers, restore the map attribution
-control (see `docs/features.md`), and review the OpenTopoData public limits. There is no
+PostgreSQL and Caddy volumes when replacing containers, and review the OpenTopoData public
+limits and the imagery providers' terms (attribution is shown on the map). There is no
 deployment automation in this repository.
 
 ## Tests
