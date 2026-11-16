@@ -1,5 +1,5 @@
 import type { RotationPlan } from "@croppilot/contracts";
-import { SCORE_CRITERIA, scorePercent } from "@/lib/chart-data";
+import { SCORE_CRITERIA, planTone, scorePercent } from "@/lib/chart-data";
 
 export default function ScoreComparison({
   plans,
@@ -33,12 +33,12 @@ export default function ScoreComparison({
       {SCORE_CRITERIA.map(([key, title]) => (
         <div className="criterion-group" key={key}>
           <h4>{title}</h4>
-          {entries.map(({ plan, baseline }, index) => {
+          {entries.map(({ plan, baseline }) => {
             const value = scorePercent(plan.scores?.[key]);
             const label = baseline ? "Your current rotation" : plan.label;
             return (
               <div
-                className={`comparison-row chart-tone-${index} ${baseline ? "comparison-baseline" : ""}`}
+                className={`comparison-row ${planTone(plans, plan, baseline)} ${baseline ? "comparison-baseline" : ""}`}
                 key={`${baseline ? "baseline" : "plan"}-${plan.id}`}
               >
                 <span className="comparison-label">{label}</span>

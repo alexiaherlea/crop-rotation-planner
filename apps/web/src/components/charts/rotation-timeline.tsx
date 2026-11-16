@@ -3,6 +3,7 @@ import {
   bareGaps,
   DAY,
   formatDate,
+  planTone,
   timelineData,
   utcDate,
 } from "@/lib/chart-data";
@@ -59,9 +60,9 @@ export default function RotationTimeline({
               </div>
             ))}
           </div>
-          {rows.map(({ plan, baseline }, index) => (
+          {rows.map(({ plan, baseline }) => (
             <div
-              className={`timeline-row chart-tone-${index} ${baseline ? "timeline-baseline" : ""}`}
+              className={`timeline-row ${planTone(plans, plan, baseline)} ${baseline ? "timeline-baseline" : ""}`}
               key={`${baseline}-${plan.id}`}
             >
               <h4>{baseline ? "Your current rotation" : plan.label}</h4>

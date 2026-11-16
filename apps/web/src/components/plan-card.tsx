@@ -18,7 +18,7 @@ export default function PlanCard({
   baseline?: boolean;
 }) {
   return (
-    <article className={baseline ? "plan baseline-plan" : "plan"}>
+    <article className={baseline ? "plan baseline-plan" : "plan"} data-plan={baseline ? "baseline" : number}>
       <p className="eyebrow">
         {baseline
           ? "BASELINE · NOT COUNTED AS AN ALTERNATIVE"
@@ -44,7 +44,7 @@ export default function PlanCard({
       </ol>
       <ScoreMeters scores={plan.scores} baseline={baseline} />
       <p className="plan-summary">{firstSentence(plan.explanation)}</p>
-      <p className="confidence">
+      <p className="confidence" data-level={plan.confidence}>
         Confidence level:{" "}
         {{ low: "low", medium: "medium", high: "high" }[plan.confidence]}
       </p>

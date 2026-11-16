@@ -59,6 +59,9 @@ export default function RecommendationResults({
             <Icon name="warning" size={32} />
           </span>
           <p>{error}</p>
+          <small className="results-error-hint">
+            Review your field details and press Calculate again.
+          </small>
         </div>
       </section>
     );

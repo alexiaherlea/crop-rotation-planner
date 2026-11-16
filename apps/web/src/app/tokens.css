@@ -1,0 +1,273 @@
+/*
+ * CropPilot design tokens.
+ *
+ * One semantic palette for light and dark appearance. Components use these variables
+ * (never raw colours). Plan identities (1, 2, 3, current rotation) are fixed so a plan keeps
+ * the same colour in every chart, card and Survival Mode row; every coloured element is also
+ * labelled with text, so colour never carries meaning on its own.
+ *
+ * Breakpoints (used in media/container queries; custom properties cannot be used there):
+ *   --bp-sm 480px · --bp-md 760px (phone → tablet) · --bp-lg 1050px · --bp-xl 1440px
+ */
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --cp-forest: #183d32;
+  --cp-forest-hover: #0f2c23;
+  --cp-forest-soft: #e4ece5;
+  --cp-sage: #8daa91;
+  --cp-sage-soft: #edf2ec;
+  --cp-olive: #637c57;
+  --cp-amber: #d9a85f;
+  --cp-amber-soft: #fbf2e3;
+  --cp-terracotta: #b5603f;
+
+  /* Surfaces */
+  --cp-bg: #f4f5f0;
+  --cp-surface: #ffffff;
+  --cp-surface-raised: #ffffff;
+  --cp-surface-muted: #f6f7f3;
+  --cp-surface-sunken: #eef1ea;
+  --cp-surface-hover: #e9ede5;
+  --cp-overlay: rgba(255, 255, 255, 0.86);
+
+  /* Text */
+  --cp-text: #1f2b25;
+  --cp-text-muted: #5b6a62;
+  --cp-text-subtle: #626f67;
+  --cp-on-accent: #fbfaf5;
+  --cp-on-accent-muted: #d3e0d6;
+
+  /* Lines */
+  --cp-border: #e0e5dc;
+  --cp-border-strong: #c7d0c2;
+  --cp-divider: #ebeee7;
+
+  /* Interaction */
+  --cp-accent: var(--cp-forest);
+  --cp-accent-hover: var(--cp-forest-hover);
+  --cp-accent-soft: var(--cp-forest-soft);
+  --cp-accent-border: #b9cbbd;
+  --cp-accent-text: #1e4a3c;
+  --cp-focus: #2f6b55;
+  --cp-focus-ring: 0 0 0 3px rgba(47, 107, 85, 0.22);
+  --cp-selection-bg: var(--cp-forest);
+  --cp-selection-text: var(--cp-on-accent);
+
+  /* Status (always paired with a text label) */
+  --cp-success: #3f7d5a;
+  --cp-success-ink: #2e6346;
+  --cp-success-soft: #e7f1ea;
+  --cp-warning: #c58b34;
+  --cp-warning-ink: #7a4f12;
+  --cp-warning-soft: #fbf2e3;
+  --cp-warning-border: #ecd2a5;
+  --cp-danger: #b5603f;
+  --cp-danger-ink: #8e3f22;
+  --cp-danger-soft: #f8ebe5;
+  --cp-danger-border: #e7c3b4;
+  --cp-info-soft: var(--cp-sage-soft);
+  --cp-info-border: #cfdccf;
+
+  /* Plan identities */
+  --cp-plan-1: #24513f;
+  --cp-plan-1-ink: #fbfaf5;
+  --cp-plan-1-soft: #e3ece5;
+  --cp-plan-2: #6f9373;
+  --cp-plan-2-ink: #0f1a15;
+  --cp-plan-2-soft: #e6efe6;
+  --cp-plan-3: #c99a52;
+  --cp-plan-3-ink: #2a1f0e;
+  --cp-plan-3-soft: #f8eedc;
+  --cp-plan-base: #68736d;
+  --cp-plan-base-ink: #fbfaf5;
+  --cp-plan-base-soft: #eef0ed;
+
+  /* Charts */
+  --cp-chart-grid: #e6eae2;
+  --cp-chart-track: #edf0ea;
+  --cp-chart-bar: #7f9d84;
+  --cp-chart-trend: #b5603f;
+
+  /* Typography */
+  --cp-font: "Inter", "Inter var", ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cp-font-display: "Inter Display", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
+  --cp-text-xs: 12px;
+  --cp-text-sm: 13px;
+  --cp-text-md: 14px;
+  --cp-text-lg: 16px;
+  --cp-text-xl: 18px;
+  --cp-text-2xl: 22px;
+  --cp-text-3xl: 28px;
+  --cp-text-4xl: 44px;
+  --cp-weight-regular: 400;
+  --cp-weight-medium: 500;
+  --cp-weight-semibold: 600;
+  --cp-weight-bold: 700;
+  --cp-leading-tight: 1.25;
+  --cp-leading-normal: 1.5;
+  --cp-leading-relaxed: 1.6;
+  --cp-tracking-tight: -0.02em;
+  --cp-tracking-display: -0.03em;
+  --cp-tracking-caps: 0.08em;
+
+  /* Spacing (4 px grid) */
+  --cp-space-1: 4px;
+  --cp-space-2: 8px;
+  --cp-space-3: 12px;
+  --cp-space-4: 16px;
+  --cp-space-5: 20px;
+  --cp-space-6: 24px;
+  --cp-space-7: 28px;
+  --cp-space-8: 32px;
+  --cp-space-10: 40px;
+
+  /* Shape */
+  --cp-radius-xs: 6px;
+  --cp-radius-sm: 8px;
+  --cp-radius-md: 10px;
+  --cp-radius-lg: 14px;
+  --cp-radius-xl: 18px;
+  --cp-radius-pill: 999px;
+
+  /* Elevation */
+  --cp-shadow-xs: 0 1px 2px rgba(24, 38, 31, 0.05);
+  --cp-shadow-sm: 0 1px 2px rgba(24, 38, 31, 0.06), 0 2px 6px rgba(24, 38, 31, 0.04);
+  --cp-shadow-md: 0 4px 14px rgba(20, 34, 27, 0.1), 0 1px 3px rgba(20, 34, 27, 0.06);
+  --cp-shadow-lg: 0 18px 48px rgba(16, 28, 22, 0.18), 0 2px 8px rgba(16, 28, 22, 0.08);
+
+  /* Motion */
+  --cp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --cp-duration-fast: 120ms;
+  --cp-duration: 200ms;
+
+  /* Controls */
+  --cp-control-height: 44px;
+  --cp-control-height-sm: 36px;
+  --cp-touch-target: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --cp-forest: #183d32;
+    --cp-forest-hover: #1f4a3d;
+    --cp-forest-soft: #1d3329;
+    --cp-sage: #9dbaa1;
+    --cp-sage-soft: #1c2a23;
+    --cp-olive: #9db48f;
+    --cp-amber: #e0b56e;
+    --cp-amber-soft: #2e2617;
+    --cp-terracotta: #dc8c6a;
+
+    --cp-bg: #0e1411;
+    --cp-surface: #141c18;
+    --cp-surface-raised: #18221d;
+    --cp-surface-muted: #18211c;
+    --cp-surface-sunken: #111814;
+    --cp-surface-hover: #212d26;
+    --cp-overlay: rgba(20, 28, 24, 0.86);
+
+    --cp-text: #e8ede8;
+    --cp-text-muted: #a8b5ad;
+    --cp-text-subtle: #93a198;
+    --cp-on-accent: #0f1a15;
+    --cp-on-accent-muted: #24372d;
+
+    --cp-border: #27332c;
+    --cp-border-strong: #3a4a40;
+    --cp-divider: #222d27;
+
+    --cp-accent: #a7cdb2;
+    --cp-accent-hover: #bcdcc4;
+    --cp-accent-soft: #1d3128;
+    --cp-accent-border: #3d5a4a;
+    --cp-accent-text: #b5d6be;
+    --cp-focus: #a7cdb2;
+    --cp-focus-ring: 0 0 0 3px rgba(167, 205, 178, 0.28);
+    --cp-selection-bg: #a7cdb2;
+    --cp-selection-text: #0f1a15;
+
+    --cp-success: #7fbf95;
+    --cp-success-ink: #9fd1af;
+    --cp-success-soft: #1a2c22;
+    --cp-warning: #e0b56e;
+    --cp-warning-ink: #ecc98c;
+    --cp-warning-soft: #2b2416;
+    --cp-warning-border: #5a4826;
+    --cp-danger: #dc8c6a;
+    --cp-danger-ink: #eeaa8d;
+    --cp-danger-soft: #2e1d17;
+    --cp-danger-border: #5e3829;
+    --cp-info-soft: #1a2620;
+    --cp-info-border: #33463b;
+
+    --cp-plan-1: #8cc3a0;
+    --cp-plan-1-ink: #0f1a15;
+    --cp-plan-1-soft: #1c3027;
+    --cp-plan-2: #b8cc9a;
+    --cp-plan-2-ink: #161c0f;
+    --cp-plan-2-soft: #252d1c;
+    --cp-plan-3: #e2b56c;
+    --cp-plan-3-ink: #20180a;
+    --cp-plan-3-soft: #30271a;
+    --cp-plan-base: #8e9a93;
+    --cp-plan-base-ink: #0f1a15;
+    --cp-plan-base-soft: #202823;
+
+    --cp-chart-grid: #26312b;
+    --cp-chart-track: #1f2924;
+    --cp-chart-bar: #87a98d;
+    --cp-chart-trend: #e09a78;
+
+    --cp-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --cp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+    --cp-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --cp-shadow-lg: 0 20px 52px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* Legacy variable names used by the existing stylesheets map onto the semantic tokens. */
+:root {
+  --background: var(--cp-bg);
+  --surface: var(--cp-surface);
+  --surface-muted: var(--cp-surface-muted);
+  --surface-hover: var(--cp-surface-hover);
+  --ink: var(--cp-text);
+  --muted: var(--cp-text-muted);
+  --blue: var(--cp-accent-text);
+  --accent: var(--cp-accent-text);
+  --forest: var(--cp-forest);
+  --forest-hover: var(--cp-forest-hover);
+  --border: var(--cp-border);
+  --border-hover: var(--cp-border-strong);
+  --focus-ring: var(--cp-focus);
+  --soft-blue: var(--cp-accent-soft);
+  --selection-background: var(--cp-selection-bg);
+  --selection-text: var(--cp-selection-text);
+  --warning-bg: var(--cp-warning-soft);
+  --warning-text: var(--cp-warning-ink);
+  --warning-border: var(--cp-warning-border);
+  --positive-bg: var(--cp-success-soft);
+  --positive-text: var(--cp-success-ink);
+  --error-bg: var(--cp-danger-soft);
+  --error-text: var(--cp-danger-ink);
+  --chart-grid: var(--cp-chart-grid);
+  --chart-blue: var(--cp-plan-1);
+  --chart-teal: var(--cp-plan-2);
+  --chart-orange: var(--cp-plan-3);
+  --chart-purple: var(--cp-plan-base);
+  --score-track: var(--cp-chart-track);
+  --radius: var(--cp-radius-md);
+  --card-radius: var(--cp-radius-lg);
+  --control-radius: var(--cp-radius-md);
+  --card-padding: var(--cp-space-6);
+  --panel-shadow: var(--cp-shadow-lg);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: var(--cp-border-strong);
+  --scrollbar-thumb-hover: var(--cp-text-subtle);
+}

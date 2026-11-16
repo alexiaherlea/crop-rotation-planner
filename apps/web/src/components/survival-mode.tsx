@@ -85,13 +85,14 @@ function Comparison({ challenge, mine }: { challenge: Available; mine: string })
         Out of 100, higher is better.
       </p>
       <ul className="survival-rows">
-        {challenge.outcomes.map((outcome, index) => {
+        {challenge.outcomes.map((outcome) => {
           const { contender } = outcome;
           const exposure = exposureText(challenge, outcome);
           return (
             <li
               key={contender.key}
-              className={`survival-row chart-tone-${index} ${contender.baseline ? "comparison-baseline" : ""}`}
+              className={`survival-row ${contender.baseline ? "comparison-baseline" : ""}`}
+              data-tone={contender.baseline ? "base" : contender.label.replace("Plan ", "")}
             >
               <div className="survival-row-head">
                 <strong>{contender.label}</strong>

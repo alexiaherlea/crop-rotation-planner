@@ -14,7 +14,8 @@ Additional inputs appear only when needed. Results and errors open over the same
 | Location search | Place search through `/api/locations` (Open-Meteo/GeoNames, English labels) centres the map | `components/dashboard/location-search.tsx` |
 | Field point | Click anywhere or drag the pin to select the field point | `components/dashboard/field-map.tsx` |
 | Shared link | `/?lat=44.45&lon=26.5&name=Fundulea` selects that location | `lib/planning-dates.ts` |
-| Map limits | Satellite imagery is the only basemap; zoom 6–17 (scroll, pinch, keyboard); no wrapping; panning bounded to the world | `field-map.tsx` |
+| Map limits | Satellite imagery is the only basemap; zoom 6–17 (zoom buttons on tablet/desktop, scroll, pinch, keyboard); no wrapping; panning bounded to the world | `field-map.tsx` |
+| Attribution | Leaflet attribution control (bottom right) credits Leaflet, Esri imagery and labels, and NASA GIBS when overlays are on | `field-map.tsx` |
 | NASA layers | Optional regional context overlays (see below), loaded only when opened | `components/regional-map-context.tsx` |
 | Weather cell and rule zones | The NASA POWER cell (0.5° × 0.625°, snapped) and the four dashed southern rule-zone boxes; outside the zone a warning says rules are provisional | `lib/regional-context.ts` (boxes copied from `ro_south.json`) |
 
@@ -41,9 +42,8 @@ as text). Attribution: **NASA GIBS / EOSDIS**; the overlays are labelled "Region
 (km-scale), not a field measurement" and are never inputs to scores. Capability, legend and
 tile failures are isolated from the base map and form.
 
-**Known issue:** the Leaflet attribution control is disabled in every build (an earlier
-design-review request). Layer attribution metadata is kept. Restore the control before
-publishing any version that uses the current imagery providers.
+Provider attribution is always visible in the bottom-right corner of the map (restored in the
+UI redesign; see `docs/UI_REDESIGN_CHANGELOG.md`).
 
 ## Planner form
 
@@ -146,13 +146,25 @@ never changes ranking. Method: `docs/agriculture.md` → Financial estimate.
 ## Appearance and accessibility
 
 - Light/dark appearance follows the operating system (`prefers-color-scheme`) automatically;
-  there is no theme selector and no stored preference. Shared tokens in `app/ui-theme.css`:
-  white, black and forest green (`#123c2f`); deep green surfaces in dark mode. Demo chart
-  row colours and geographic imagery keep their own colours.
-- Planner, results and layer panels share 16 px card corners, borders, controls, selection
-  states and keyboard focus indicators; heading focus is programmatic without a visible box.
-- Themed scrollbars throughout; the outer results scrollbar is hidden while the region stays
-  scrollable and keyboard-focusable.
+  there is no theme selector and no stored preference. All colours, type sizes, spacing,
+  radii, shadows and motion come from the design tokens in `app/tokens.css`; the interface
+  styles live in `app/design-system.css` (full description in `docs/UI_REDESIGN_CHANGELOG.md`).
+- Palette: deep forest green brand, sage and olive support, warm off-white/stone surfaces,
+  charcoal text and muted amber/terracotta for highlights and warnings, with a matching dark
+  theme. Geographic imagery keeps its own colours.
+- Each plan has one fixed identity colour (Plan 1 forest, Plan 2 sage, Plan 3 amber, current
+  rotation dashed slate) in plan cards, score comparisons, the rotation calendar, the replay
+  chart and Survival Mode. Every coloured mark is also labelled with the plan's name, and the
+  current rotation additionally uses dashed outlines and hatching.
+- Panels share one card system (18 px corners, quiet borders, soft shadows), consistent
+  controls (44 px inputs, 40 px buttons) and visible keyboard focus rings; heading focus is
+  programmatic without a visible box unless reached by keyboard.
+- Thin themed scrollbars throughout, including the results region (kept visible so long
+  results are discoverable).
+- Notices pair a tinted surface and coloured rule with a bold title (info, warning, error).
+  Confidence is shown as text plus a three-step meter. Low-contrast pairs were removed:
+  body and secondary text meet WCAG AA (4.5:1) in both themes.
+- `prefers-reduced-motion` disables transitions and the loading shimmer.
 - Dropdown options use themed highlight colours via the browser's customizable select picker
   where supported; other browsers keep their native picker.
 - The CropPilot leaf and wordmark adapt to the theme; `app/icon.svg` is the favicon. The
