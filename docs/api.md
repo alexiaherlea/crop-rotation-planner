@@ -1,185 +1,176 @@
 # API v1
 
-Contract source: `packages/contracts/src/index.ts`.
-Python consumes the generated schemas in `packages/contracts/schemas/`.
-Examples: `packages/contracts/examples/`.
+Contract source: `packages/contracts/src/index.ts` (Zod). Python validates against the
+generated schemas in `packages/contracts/schemas/`. Examples: `packages/contracts/examples/`
+(`*.full.json` exercise every optional field). Contract version: `1.0`.
 
-| Method | Web route | Purpose |
+## Public web routes
+
+| Method | Route | Purpose |
 | --- | --- | --- |
 | GET | `/api/locations?q=Calarasi` | Locality options with coordinates from Open-Meteo/GeoNames |
 | POST | `/api/recommendations` | Complete form → result in the same request |
-| GET | `/api/engine/status` | Engine connectivity, mode, and contract compatibility; no agronomic calculation |
-| GET | `/api/health` | Service identity/contract version; does not check external services |
-| POST | `/api/summary` | Optional English-only OpenAI summary of a computed result, `{result}`; 503 `summary_not_configured` without `OPENAI_API_KEY`. Body ≤ 256 KB; the gateway allows 6/min per IP (burst 2) |
+| GET | `/api/engine/status` | Engine connectivity, mode and contract compatibility; no agronomic calculation |
+| GET | `/api/health` | Service identity, contract version, `cache_enabled`, optional `revision`; does not check external services |
+| POST | `/api/summary` | Optional English-only OpenAI summary of a computed result, body `{result}`; `503 summary_not_configured` without `OPENAI_API_KEY`. Body ≤ 256 KB |
 
-There are no endpoints for users, authentication, farms, or saved results. Calculation
-does not require login. Next.js validates the schema and at least one positive priority.
+`/calculator` and `/chart-previews` are kept as redirects to `/`.
 
-Errors: `{code,error,request_id}`. `400` invalid form, `413` oversized request,
-`422 unsupported_location` (point outside Romania or invalid field outline, rejected by
-the engine), `499 request_cancelled` (the browser cancelled the request; the engine call
-is aborted too), `502` unreachable engine/invalid response, `503` unconfigured/unimplemented engine.
+There are no endpoints for users, authentication, farms or saved results. Calculation does
+not require login. Next.js validates the schema and requires at least one positive priority.
 
-An availability date before today is not rejected: the engine plans from today and says
-so as the first assumption, so no plan starts in the past. Inputs that have no effect (an
+Errors: `{code, error, request_id}`.
+
+| Status | Code / meaning |
+| --- | --- |
+| 400 | Invalid form |
+| 413 | Request too large |
+| 415 | `unsupported_media_type` |
+| 422 | `unsupported_location` — point outside Romania or invalid field outline (rejected by the engine) |
+| 499 | `request_cancelled` — the browser cancelled; the engine call is aborted too |
+| 502 | Unreachable engine or invalid engine response; `invalid_geocoding_result` |
+| 503 | Unconfigured/unimplemented engine; `engine_not_ready` when the engine answers 503 (no fallback) |
+| 504 | `engine_timeout`, `geocoding_timeout` |
+
+An availability date before today is not rejected: the engine plans from today and says so
+as the first assumption, so no plan starts in the past. Inputs without effect (an
 irrigation limit with irrigation off, a crop shortlist with `selected_crops_only` false,
-shortlisted crops without rules or also excluded) are reported in `assumptions`.
-Responses contain no stack traces or connection details. Results are not cached by
-the browser or proxy. Display text uses English; location search requests English
-provider labels and includes the language in its public-data cache key.
+shortlisted crops without rules or also excluded) are reported in `assumptions`. Responses
+contain no stack traces or connection details. Display text is English; location search
+requests English provider labels and includes the language in its cache key.
 
-## Internal Python service
+### Backend behaviour
 
-`POST /recommendations`: the same request JSON, `Authorization: Bearer <INTERNAL_API_TOKEN>`,
-and `X-Request-ID`. Configure the token in both services, on the server only.
-`GET /health`: version and configured mode; it does not prove that the engine is validated.
+All Route Handlers return `Cache-Control: no-store` and `X-Request-ID`. For calculation the
+ID is forwarded to Python and checked in its result; errors include it in the body.
+Unsupported methods are handled by Next.js.
 
-Public-data cache for P2: `GET/PUT /api/internal/cache/environment:<sha256>` with the same
-token. A `404` means a cache miss. Cache failure does not prevent direct source access.
+`POST /api/recommendations` accepts `application/json` up to 32 KiB. `ENGINE_TIMEOUT_MS`
+must be an integer between 100 and 90000; invalid configuration returns 503. The timeout
+includes reading the response body. Engine redirects are not followed. Result JSON is
+limited to 2 MB and checked against the contract and semantic rules. Mismatched IDs or
+locations, overlapping calendars, sowing before `available_from` and excluded crops are
+rejected. The browser's abort signal is combined with the timeout. The synchronous engine
+handler keeps computing after a client disconnect (no cooperative cancellation in Python).
+
+`GET /api/locations` validates both provider and cached data; invalid cached entries are
+ignored. Timeout 10 s; external body limited to 128 KB. No matches is a valid empty list.
+
+Application logs contain `event` (static operation name), `request_id`, status, an error
+code when applicable and `duration_ms` — never request bodies, URLs, tokens or raw
+exception messages. Unexpected engine failures are logged by error type only, because
+provider URLs can contain field coordinates. Logs go to standard output.
+
+### Engine connection status
+
+`GET /api/engine/status` checks server configuration and calls Python `/health` with a
+3-second deadline (including the body). It does not use the cache, calculate, or call NASA.
+Redirects are not followed.
+
+```json
+{"status":"reachable","service":"croppilot-engine","contract_version":"1.0","mode":"computed","request_id":"<uuid>"}
+```
+
+`reachable` confirms connectivity and response shape/version only. Python `/health` does
+not authenticate the token; this endpoint checks only the presence and length of the web
+token, not whether both services hold the same secret. Errors: `503 engine_not_configured`,
+`502 engine_unavailable`, `502 invalid_engine_status` (invalid JSON or different
+service/contract/mode), `504 engine_timeout`. The internal URL and token are never returned.
+
+### Local gateway limits
+
+The NGINX gateway of the local Compose stack (`infra/nginx.conf`, port 8080) applies per-IP
+limits: 5 calculations/min (burst 3; every what-if recalculation counts), 60 searches/min
+(burst 10), 30 status checks/min (burst 5), 6 summaries/min (burst 2, body ≤ 256 KB; other
+bodies ≤ 32 KB). Exceeding a limit returns 429 JSON with `Retry-After: 60`; oversized bodies
+get 413 JSON. `/api/internal` and its subroutes are blocked at the gateway even with a
+valid token. These limits do not apply to the development port 3000; never expose it
+publicly. The gateway trusts `X-Real-IP` only from private networks, i.e. from a reverse
+proxy placed in front of it.
+
+## Internal engine API
+
+`POST /recommendations`: the same request JSON with `Authorization: Bearer
+<INTERNAL_API_TOKEN>` and `X-Request-ID`. 401 for a wrong token, 503 when the engine's token
+is shorter than 32 characters, 422 for schema errors or unsupported locations.
+`GET /health`: service name, contract version and configured mode; it does not prove the
+engine is validated. `/docs` exists only with `ENABLE_ENGINE_DOCS=true`.
+
+### Internal public-data cache
+
+`GET/PUT /api/internal/cache/environment:<sha256>` requires exactly `Authorization: Bearer
+<token>`. PUT accepts a JSON object up to 2 MB and returns 204 only after a successful
+write; a disabled/unavailable cache returns 503. GET with no unexpired data returns 404
+(cache miss). Responses are not HTTP-cached.
+
+`DELETE /api/internal/cache` (same token) deletes at most 1000 expired entries and returns
+`{deleted, batch_size: 1000}`. A disabled cache deletes nothing; an unavailable one returns
+503. The Compose `cache-maintenance` service calls it at start and hourly, with at most 100
+batches per run. Database connection/query deadlines are 1 s; failed reads behave as misses.
 
 ## Result
 
 `mode`: `demo` or `computed`. `status`: `complete` (3 plans), `limited` (1–2),
-`insufficient_data` (0). Each plan contains three steps, ISO windows, benefits,
-trade-offs, an explanation, a confidence level, and source references. Confidence
-levels are not calibrated probabilities of success. The frontend explicitly labels `mode: demo`.
+`insufficient_data` (0). Each plan contains three steps with ISO windows, benefits,
+trade-offs, an explanation, a confidence level and source references. Confidence levels are
+not calibrated probabilities. The frontend labels `mode: demo` visibly. `monthly_climate`
+is required in results; `climate_context` carries observed yearly indicators.
 
-## Optional fields (contract 1.0, added 2026-11-14)
+## Optional fields
 
-All fields below are optional: older requests/results remain valid, and consumers
-that do not use these fields need no changes. Complete examples:
-`packages/contracts/examples/recommendation-request.full.json` and `recommendation-result.full.json`.
+All fields below are optional: older requests/results remain valid.
 
-| Field | Location | Producer / consumer |
+| Field | Location | Meaning |
 | --- | --- | --- |
-| `current_rotation: crop_id[1–5]` | request | P1 collects it; P4 continues the cycle for three crops and evaluates it |
-| `history[].source: typed\|apia\|spray_records\|satellite\|unknown` | request | P1 submits it; P4 lowers confidence for inferred history |
-| `priorities.productivity: 0–5` | request | P1 collects the priority; P3 supplies the `productivity` score; P4 weights it |
-| `baseline: plan` | result | P4 returns it only when `current_rotation` exists; excluded from `status` counts |
-| `plan.scores: {water, soil, climate, productivity}` | result | P3 calculates 0–1 or `null` (unknown); P4 forwards it; P1 displays it |
-| `plan.local_checks: string[]` | result | P3/P4 describe local checks; P1 displays them |
-| `plan.violations: string[]` | result | Baseline only: rules broken by the current rotation |
-| `land_cover: {status, message}` | computed result | Satellite screening: `cropland`, `incompatible`, or `uncertain`; display the message prominently |
-| `assessment_crops: crop_id[0–15]` | request | Optional individual crops to screen; an empty list requests alternative crop screening without choosing a crop |
-| `preferred_crop: crop_id` | request | Optional crop to include in a rotation where an eligible sampled sequence exists; the top-ranked plan remains unchanged |
-| `crop_assessment: {selected, alternatives, disclaimer}` | computed result | Individual crop assessments and up to three alternatives; separate from successive rotation plans |
-| `plan.replay[].field_free_from: date` | result | Added 2026-11-15. P3 writes the historical date each replay started from (`available_from` moved back whole years); P4 forwards it; P1's Survival Mode compares rotations only on seasons with the same date (see `docs/survival-mode.md`) |
-| `money_inputs: {prices_lei_per_t, costs_lei_per_ha}` | request | P1 collects the farmer's own price and cost per crop for the money estimate; not stored |
-| `plan.economics` | result | P3 estimates lei per hectare and year (income, costs, CAP payments, margin; ranges, `null` = unknown); not a forecast and not used for ranking; P1 displays it |
+| `current_rotation: crop_id[1–5]` | request | The farmer's rotation; the engine continues the cycle for three crops and evaluates it |
+| `history[].source: typed\|apia\|spray_records\|satellite\|unknown` | request | Provenance of each history entry; inferred history lowers confidence |
+| `priorities.productivity: 0–5` | request | Fourth priority; absent = weight 0 |
+| `field_boundary` | request | Optional GeoJSON polygon (≤ 100 points) validated against Romania |
+| `selected_crops`, `selected_crops_only` | request | Crop shortlist |
+| `assessment_crops: crop_id[0–15]` | request | Individual crops to screen; an empty list requests alternative crop screening without choosing a crop |
+| `preferred_crop: crop_id` | request | Crop to include in a rotation where an eligible sampled sequence exists; the top-ranked plan stays unchanged |
+| `money_inputs: {prices_lei_per_t, costs_lei_per_ha}` | request | Farmer's own price and cost per crop for the money estimate; not stored |
+| `baseline: plan` | result | Present only with `current_rotation`; excluded from `status` counts |
+| `plan.scores: {water, soil, climate, productivity}` | result | 0–1 or `null` (unknown) |
+| `plan.local_checks: string[]` | result | What to verify locally |
+| `plan.violations: string[]` | result | Baseline only: agronomic rules broken by the current rotation |
+| `plan.replay[]` | result | Per past season: scores and per-crop values |
+| `plan.replay[].field_free_from: date` | result | Historical date each replay started from (`available_from` moved back whole years); Survival Mode compares rotations only on equal dates |
+| `plan.economics` | result | Money per hectare and year (income, costs, CAP payments, margin; low/typical/high; `null` = unknown); never used for ranking |
+| `land_cover: {status, message}` | computed result | Satellite screening: `cropland`, `incompatible` or `uncertain`; display prominently |
+| `crop_assessment: {selected, alternatives, disclaimer}` | computed result | Individual crop assessments and up to three alternatives; separate from rotation plans |
 
-`productivity` is relative potential (EcoCrop, FAO GAEZ), not a yield or profit forecast. `economics`
-is a rough estimate from county yield statistics, past regional prices, published cost budgets and
-reported CAP payment rates (see `docs/economics-design.md`); it is not a forecast either.
+`productivity` is relative potential (EcoCrop, FAO GAEZ concepts), not a yield or profit
+forecast. `economics` is a rough estimate from county statistics, past regional prices,
+published cost budgets and reported CAP rates; it is not a forecast. See
+`docs/agriculture.md` for both methods.
 
-The web form sends a selected crop in both `preferred_crop` and `assessment_crops`.
-Among the three alternatives, the recommender keeps the best-ranked plan and, if
-necessary, replaces another option with the highest-ranked eligible sampled sequence
-containing the selected crop. The crop can appear at any step. If none is eligible or
-it is excluded, the result reports that none was found; sampling may leave other
-sequences unexplored. The individual assessment considers the crop as the next crop,
-so a later rotation step can have different succession constraints. Demo fixtures do
-not assess the selected crop or generate a matching rotation.
+The web form sends a selected crop in both `preferred_crop` and `assessment_crops`. Among
+the three alternatives the recommender keeps the best-ranked plan and, if necessary,
+replaces another option with the highest-ranked eligible sampled sequence containing the
+crop, at any step. If none is eligible or the crop is excluded, the result says none was
+found; sampling may leave sequences unexplored. The individual assessment treats the crop
+as the next crop, so a later rotation step can face different succession constraints.
+Demo fixtures do not assess the selected crop.
 
-Computed requests with a boundary send its geometry to Microsoft Planetary Computer
-for ESA WorldCover 2021 land-cover statistics. Available pixels uniformly showing tree cover, built-up land,
-water, wetland, snow/ice, mangrove, or moss/lichen yields `insufficient_data` and no
-plans. Mixed classes, missing data, tile crossings, very small fields, and large
-fields that cannot be screened at full resolution are uncertain: plans may still be
-shown alongside the land-cover uncertainty. Cropland classifications also require field checks.
-The historical 10 m classification is not current ground truth, a soil assessment,
-or a legal land-use determination. No alternative land use is inferred.
+Each individual crop assessment runs the evaluator on one crop with history, exclusions,
+irrigation and the requested scenario. Alternatives are ranked by the evaluator's
+provisional relative growing-potential score, not by rotation weights, and include the next
+sowing and harvest windows when available (possibly in different years). Missing pH or
+texture prevents confirming crop fit: unknown pH is omitted from the score and unknown
+texture uses the evaluator's loam assumption. Incompatible land cover returns no
+assessments; unsupported selected crops are reported as uncertain.
 
-Each optional individual crop assessment runs the evaluator on one crop, including
-history, exclusions, irrigation and the requested hypothetical scenario. Alternatives
-are ranked by the evaluator's provisional relative growing-potential score, not by
-rotation-priority weights. Crop comparisons include the next sowing and harvest windows
-when available; different crops may have windows in different years. Missing pH or soil texture prevents confirming crop fit;
-unknown pH is omitted from the score and unknown texture uses the evaluator's loam
-assumption. The score is not a yield, profit, probability or field measurement, and
-crop rules need local expert review. Incompatible land cover returns no assessments.
-Unsupported selected crops are reported as uncertain. The main page can submit up to
-five independently drawn, non-overlapping parts as separate requests; all other form
-details apply to every part, and unoutlined areas are not analysed.
+Requests with a boundary send its geometry to Microsoft Planetary Computer for ESA
+WorldCover 2021 statistics. Available pixels that uniformly show tree cover, built-up land,
+water, wetland, snow/ice, mangrove or moss/lichen yield `insufficient_data` and no plans.
+Mixed classes, missing data, tile crossings, very small fields and fields too large to
+screen at full resolution are `uncertain`: plans may still be shown with the uncertainty.
+Cropland also requires field checks. The current main page sends points only; multi-part
+boundary submission exists in dormant UI code (see `docs/features.md`): up to five
+non-overlapping parts sent as separate requests sharing the other form details.
 
 ## Future integration
 
-SMS/WhatsApp are not implemented. Future adapters must collect the same inputs and
-use this contract. Do not assume accounts or Twilio APIs. Do not send messages or
-modify existing webhooks in other services.
-
-## Engine connection status
-
-`GET /api/engine/status` checks server configuration and calls Python `/health`,
-with a 3-second deadline including response-body reading. It does not use the cache,
-perform calculations, or call NASA. Redirects are not followed.
-
-Example 200 response:
-
-```json
-{"status":"reachable","service":"croppilot-engine","contract_version":"1.0","mode":"demo","request_id":"<uuid>"}
-```
-
-`reachable` confirms only connectivity and response shape/version. `computed` is
-reported when configured but does not guarantee that P3/P4 are ready. Python `/health`
-does not authenticate the token; this endpoint checks only the presence and length
-of the web token, not whether the two services' secrets match.
-
-Errors: `503 engine_not_configured` for missing/invalid configuration;
-`502 engine_unavailable` for a failed connection or unsuccessful HTTP status;
-`502 invalid_engine_status` for invalid JSON or a different service/contract/mode;
-`504 engine_timeout` for an exceeded deadline. Every response has `Cache-Control:
-no-store` and `X-Request-ID`, matching the body's `request_id`. The internal URL and
-token are never returned. This check does not depend on the PostgreSQL cache.
-
-Backend checks without external services: `pnpm test:backend` (includes a temporary
-localhost HTTP server to test timeouts).
-
-## Consolidated backend behavior — P5
-
-All implemented Route Handlers return `Cache-Control: no-store` and `X-Request-ID`.
-For calculation, the ID is forwarded to Python and checked in its result. Errors
-also include it in the body. Unsupported methods remain handled automatically by Next.js.
-
-`POST /api/recommendations` accepts `application/json`, up to 32 KiB.
-`ENGINE_TIMEOUT_MS` must be an integer between 100 and 90000 ms; invalid configuration
-returns 503. The timeout includes response-body reading. Engine redirects are not
-followed. Result JSON is limited to 2 MB and checked against the contract and semantic
-rules. Mismatched IDs/locations, overlapping calendars, sowing before `available_from`,
-and excluded crops are rejected.
-
-`GET /api/locations` validates both provider and cached data. Invalid cached results
-are ignored. The timeout is 10 seconds; the external body is limited to 128 KB.
-No matches is a valid empty-list result.
-
-Additional codes: `415 unsupported_media_type`, `504 engine_timeout`,
-`504 geocoding_timeout`, `502 invalid_geocoding_result`. Connection failures return
-502. An engine returning 503 for calculation produces `503 engine_not_ready`, without fallback.
-
-### Internal public-data cache
-
-`GET/PUT /api/internal/cache/environment:<sha256>` requires exactly the header
-`Authorization: Bearer <token>`. PUT accepts a JSON object up to 2 MB and returns
-204 only after a successful write; disabled/unavailable cache returns 503.
-A GET with no unexpired data returns 404. These responses are not HTTP-cached.
-
-`DELETE /api/internal/cache`, with the same token, deletes at most 1000 expired
-entries and returns `{deleted,batch_size:1000}`. Disabled cache means zero deletions;
-unavailable cache returns 503. The Compose `cache-maintenance` service calls it at
-startup and hourly, with at most 100 batches per run. Active data is retained.
-Database connection/query deadlines are 1 second. Failed reads behave as cache misses;
-geocoding and NASA data may use the external source without the cache.
-
-### Public access and logs
-
-The NGINX entry point on local port 8080 applies per-IP limits: 5 calculations/minute
-(burst 3), 60 searches/minute (burst 10), and 30 engine status checks/minute (burst 5).
-Exceeding a limit returns 429 JSON, `Retry-After: 60`, `X-Request-ID`, and `no-store`.
-Oversized bodies receive 413 JSON. `/api/internal` and its subroutes are blocked at
-this entry point even with a valid token. In production, only Caddy is public and
-direct service ports are removed. These limits do not apply to development port
-3000; do not expose it publicly.
-
-Application logs contain `event`, a static operation name, `request_id`, status,
-an error code when applicable, and `duration_ms`. They contain no request bodies,
-URLs, tokens, or raw exception messages. No analysis history is created. Logs go to
-standard output with Docker rotation; they are not an alerting or server-monitoring system.
+SMS/WhatsApp are not implemented. Future adapters must collect the same inputs and use this
+contract. Do not assume accounts or Twilio APIs, and do not send messages while testing.

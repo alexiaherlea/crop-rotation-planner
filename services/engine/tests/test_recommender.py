@@ -10,7 +10,7 @@ from datetime import date
 
 import pytest
 
-from fake_evaluator import FAKE_SOURCE, FakeEvaluator, fake_calendar, fake_rules
+from fake_evaluator import FakeEvaluator, fake_calendar, fake_rules
 from fieldshift import pipeline
 from fieldshift.contracts import example, validate
 from fieldshift.recommender import RecommenderConfig, recommend, recommend_rotations
@@ -30,7 +30,6 @@ from fieldshift.recommender.selection import (
     select_diverse,
     sequence_distance,
 )
-from fieldshift.recommender.pareto import ParetoInfo
 from fieldshift.recommender.validation import validate_calendar, validate_result_semantics
 
 ENV = {"sources": [], "assumptions": [], "data_gaps": []}

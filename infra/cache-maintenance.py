@@ -2,7 +2,6 @@
 import os
 import time
 import urllib.request
-import urllib.error
 import json
 
 base = os.environ.get("CACHE_BACKEND_URL", "http://web:3000").rstrip("/")

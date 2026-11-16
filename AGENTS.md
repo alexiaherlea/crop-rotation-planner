@@ -47,37 +47,38 @@ row colors and the geographic imagery. Keep demo results visibly labelled as fic
 - `apps/web/prisma/`: schema and PostgreSQL migration; Prisma configuration is one level up.
 - `services/engine/fieldshift/api.py`: internal Python FastAPI service.
 - `services/engine/fieldshift/pipeline.py`: Python module orchestration.
-- `services/engine/fieldshift/data_service/`: P2, NASA data and public-data cache.
-- `services/engine/fieldshift/evaluator/`: P3, rules and plan evaluation.
-- `services/engine/fieldshift/recommender/`: P4, generation, comparison, and explanations.
+- `services/engine/fieldshift/data_service/`: NASA POWER, SoilGrids, SRTM, land cover, public-data cache.
+- `services/engine/fieldshift/evaluator/`: regional rules, plan evaluation, money estimate.
+- `services/engine/fieldshift/recommender/`: generation, comparison, and explanations.
 - `services/engine/fieldshift/demo.py`: fictional integration examples only.
 - `services/engine/tests/`: contract and edge-case checks.
 - `packages/contracts/src/index.ts`: shared Zod contract and TypeScript types.
 - `packages/contracts/schemas/`: GENERATED JSON Schema for Python; do not edit by hand.
 - `packages/contracts/examples/`: fictional requests and results for independent development.
-- `docs/`: architecture, API, implementation status, and team responsibilities.
-- `infra/`: VPS guidance, reverse proxy, deployment configuration, and the CI reference copy
-  in `infra/ci/checks.yml.example`.
-- `.github/workflows/checks.yml`: backend, contracts, PostgreSQL, and Docker build checks
-  prepared for pushes and pull requests.
-- `compose.yaml`: local PostgreSQL, migration, engine, and web environment.
+- `docs/`: the only documentation directory (architecture, development, API, agriculture,
+  features, refactor changelog).
+- `infra/`: local NGINX gateway, cache maintenance, connectivity check, and an inactive
+  generic self-hosting template (`compose.production.yaml` + `Caddyfile`).
+- `.github/workflows/checks.yml`: verification only (contracts, types, tests, PostgreSQL,
+  Docker builds); it contains no deployment.
+- `compose.yaml`: local PostgreSQL, migration, engine, web, gateway, and cache maintenance.
+- Dormant frontend modules (field boundary drawing, field parts, earlier calculator and
+  preview dashboard) are listed in `docs/features.md`; keep them and their tests.
 
-## Ownership
+## Module boundaries
 
-P1 owns web components and UX. P5 owns Route Handlers, integration, Prisma, and
-infrastructure. P2 owns `data_service`; P3 owns `evaluator` and regional rules; P4 owns
-`recommender` and orchestration. P3 calculates criteria independently of weights;
-P4 applies priorities and selects plans. Python contributors deliver modules in the
-same service; do not build three separate APIs. Discuss contract changes with their
-producers and consumers.
+The evaluator calculates criteria independently of the farmer's weights; the recommender
+applies priorities and selects plans. Python modules live in one service and exchange plain
+functions; do not build separate APIs. Keep agronomic formulas out of UI components.
+Treat contract changes as affecting every producer and consumer.
 
 ## Implementation and verification limits
 
 The repository includes the account-free form, locality search and point selection,
 explicit frontend mock mode, API validation, Next.js–Python HTTP integration,
 cache schema/migration and internal API, and a NASA POWER adapter retaining daily
-values and metadata. P3/P4 implementation and fixture-based checks are documented in
-`docs/evaluator.md`, `docs/P4_IMPLEMENTATION_REPORT.md`, and `docs/status.md`.
+values and metadata. Methods, assumptions, limitations and earlier verification are
+documented in `docs/agriculture.md` and `docs/development.md`.
 
 Do not present implemented code or passing fixtures as scientifically validated
 agronomy. Regional rules and model assumptions require local expert review. No
@@ -110,19 +111,17 @@ Use Node 22, pnpm 10.11.0, Python 3.11+, and uv 0.9.5. Run commands from the rep
 root unless stated otherwise: `pnpm install --frozen-lockfile`, `pnpm contracts:generate`,
 `pnpm db:generate`, and `pnpm typecheck`.
 For Python, run `uv sync --project services/engine --frozen --extra dev`, followed by
-`services/engine/.venv/bin/python -m pytest services/engine/tests`.
+`services/engine/.venv/bin/python -m pytest services/engine/tests` (Windows:
+`services/engine/.venv/Scripts/python.exe`). The full list is in `docs/development.md`.
 
 Do not start servers, Docker, real-database migrations, or deployments without task
 authorization. For tasks explicitly limited to static checks, do not start the app.
-The initial rebuild had that restriction; later authorized local runtime checks are
-recorded separately in `docs/status.md`. Static checks do not establish successful
-startup or agronomic validation.
+Static checks do not establish successful startup or agronomic validation.
 
-## Git
+## Git and deployment
 
-Do not overwrite `main`. Each contributor works on their own branch and merges through
-pull requests; do not push to another contributor's branch.
-Do not force-push without an explicit request for that branch. Preserve teammates'
-changes. Never commit `.env`, passwords, tokens, cache, or installed dependencies.
-Update `docs/status.md` when a component becomes functional, stating exactly what
-was verified.
+This is a privately maintained repository. Do not push, deploy, rewrite history or change
+remotes without the owner's explicit request. There is no deployment automation; do not add
+any without a request. Never commit `.env`, passwords, tokens, cache, or installed
+dependencies. When behaviour changes, update the relevant file in `docs/` and state exactly
+what was verified.
