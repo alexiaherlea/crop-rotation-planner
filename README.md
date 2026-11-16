@@ -1,117 +1,63 @@
 # CropPilot
 
-CropPilot helps farmers in Romania compare crop rotations based on field location, crop
-history, soil conditions, irrigation and planning priorities. It generates up to three
-alternative plans, each with three successive main crops, sowing and harvest windows, and
-clear benefits and trade-offs.
+**Crop rotation planning using historical climate data, soil information, and agronomic rules.**
 
-Plans are evaluated against historical weather and regional crop rules for water demand,
-soil impact, climate risk and productivity potential. Farmers can compare their current
-rotation, explore temperature and rainfall scenarios, test plans against difficult
-historical seasons, and see a rough money estimate per plan.
+CropPilot is a web application for exploring crop rotations on agricultural land in Romania. Select a location, describe the field and its cropping history, and compare three-year rotation plans based on environmental conditions, agricultural constraints, and practical priorities.
 
-CropPilot supports agricultural decisions; its rules and scores require local agronomic
-review. Scenarios are not forecasts, and financial figures are rough estimates.
+The project combines public geospatial datasets with a Python-based evaluation and recommendation engine. It also includes historical climate stress testing and basic financial estimates to help compare the trade-offs between different rotations.
 
-## Features
+## What it does
 
-- Full-screen map with location search, point selection and optional NASA GIBS context layers.
-- Planner inputs: availability date, crop history, current rotation, soil, irrigation,
-  excluded crops, priorities, a selected crop and a hypothetical climate scenario.
-- Three distinct three-crop plans with calendars, 0–100 scores, explanations, confidence,
-  sources and missing-data reporting; comparison with the current rotation.
-- Historical replay and observed climate charts; what-if recalculation.
-- **Survival Mode**: every rotation challenged on the same worst drought, heat and erratic-rain season.
-- **Money estimate** per plan (income, costs, CAP payments, margin) with the farmer's own prices.
-- Optional English AI summary (OpenAI) and a printable sheet for an agronomist.
-- Light/dark appearance that follows the system.
+- **Field-based planning** — Select a location on an interactive map and adjust soil conditions, irrigation, crop history, and planning priorities.
+- **Crop rotation recommendations** — Compare up to three rotation plans, each containing three successive crops, with planting windows, scores, and explanations.
+- **Climate analysis** — Use historical weather data to assess temperature, rainfall, and environmental suitability.
+- **Survival Mode** — Replay challenging historical seasons to see how different rotations perform under drought, heat, and irregular rainfall.
+- **Financial comparison** — Estimate income, production costs, CAP payments, and margins, with support for custom prices and costs.
+- **Geospatial context** — Explore NASA satellite imagery layers alongside field location data.
 
-## Technology
+CropPilot currently supports 15 crops and includes comparison against an existing rotation.
 
-- **Next.js 16, React 19, TypeScript** — interface and public API in `apps/web`, Leaflet maps.
-- **Python 3.11+, FastAPI** — data processing, rule-based evaluation and recommendations in
-  `services/engine`.
-- **Zod + JSON Schema** — shared contract in `packages/contracts`.
-- **PostgreSQL + Prisma** — optional cache of public data.
-- **Docker Compose** — optional local stack.
+## Tech stack
 
-Data: NASA POWER (daily weather), ISRIC SoilGrids (soil estimates), SRTM via OpenTopoData
-(slope), ESA WorldCover (land-cover screening), NASA GIBS (visual overlays), Open-Meteo
-(geocoding), and official Romanian/EU statistics for the money estimate.
+**Frontend:** Next.js, React, TypeScript, Leaflet
 
-## Requirements
+**Backend:** Python, FastAPI
 
-Node.js 22–24 with Corepack (pnpm 10.11.0), Python 3.11+ with [uv](https://docs.astral.sh/uv/),
-and internet access to the public data providers. Docker is optional.
+**Data and storage:** NASA POWER, SoilGrids, SRTM, ESA WorldCover, PostgreSQL, Prisma
 
-## Quick start
+## Recommendation engine
 
-```sh
-pnpm install --frozen-lockfile
-pnpm contracts:generate
-pnpm db:generate
-uv sync --project services/engine --frozen --extra dev
-cp .env.example .env
-```
+The recommendation engine evaluates possible three-crop rotations using a rule-based scoring system.
 
-Edit `.env`: replace `POSTGRES_PASSWORD` and set `INTERNAL_API_TOKEN` to a random string of
-at least 32 characters. Set `CACHE_ENABLED=false` if you are not running PostgreSQL.
+Environmental conditions are combined with crop requirements and rotation constraints, including water demand, soil impact, climate risk, and productivity potential. Candidate sequences are evaluated across three growing seasons, and the engine selects up to three distinct plans according to their scores and the user's priorities.
 
-Start the engine and the web app in two terminals:
+Each recommendation includes planting and harvesting windows, an evaluation breakdown, and explanations of the factors influencing its suitability. The proposed rotations can also be tested against difficult historical weather conditions through Survival Mode.
 
-```sh
+## How to run
+
+Requires Node.js, pnpm, Python, and [uv](https://docs.astral.sh/uv/).
+
+After installing dependencies and configuring `.env` from `.env.example`, start the backend and frontend in separate terminals:
+
+```bash
 pnpm dev:engine
 ```
 
-```sh
+```bash
 pnpm dev
 ```
 
-Open http://localhost:3000, pick a field in Romania and press Calculate.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Tests
+For installation details, environment configuration, and tests, see docs/development.md.
 
-```sh
-pnpm typecheck
-pnpm test:config
-pnpm test:backend
-pnpm --filter @croppilot/web test:ui
-pnpm build
-services/engine/.venv/bin/python -m pytest services/engine/tests
-```
+## Repository structure
 
-On Windows use `services\engine\.venv\Scripts\python.exe`. All of these run offline.
+- `apps/web` — Next.js frontend and API routes.
+- `services/engine` — Environmental data processing, crop evaluation, recommendation generation, and historical climate analysis.
+- `packages/contracts` — Shared API schemas and validation.
+- `docs` — Architecture, development, API, and agricultural methodology documentation.
 
-## Optional database and containers
+---
 
-```sh
-docker compose up -d postgres
-pnpm db:deploy
-```
-
-or the full local stack on http://localhost:8080 with
-`docker compose up -d --build --wait`. See `docs/development.md`.
-
-## Troubleshooting
-
-- `engine_not_configured`: `INTERNAL_API_TOKEN` missing or shorter than 32 characters; restart both servers after editing `.env`.
-- `engine_unavailable`: the engine is not running on `ENGINE_URL` (default `http://127.0.0.1:8000`).
-- Soil reported as missing: SoilGrids timed out; plans still compute.
-
-More in `docs/development.md`.
-
-## Documentation
-
-| Document | Contents |
-| --- | --- |
-| [docs/architecture.md](docs/architecture.md) | Architecture, modules, configuration, privacy |
-| [docs/development.md](docs/development.md) | Setup, environment variables, running, tests, troubleshooting |
-| [docs/api.md](docs/api.md) | Endpoints, errors and contract fields |
-| [docs/agriculture.md](docs/agriculture.md) | Data sources, evaluation, recommendation, economics, assumptions, limitations |
-| [docs/features.md](docs/features.md) | Implemented and dormant features |
-| [docs/REFACTOR_CHANGELOG.md](docs/REFACTOR_CHANGELOG.md) | Record of the private-repository cleanup |
-| [docs/UI_REDESIGN_CHANGELOG.md](docs/UI_REDESIGN_CHANGELOG.md) | Design system, tokens and record of the UI redesign |
-| [AGENTS.md](AGENTS.md) | Rules for contributors and coding agents |
-
-CropPilot was originally developed collaboratively for the NASA Space Apps Challenge 2026;
-authorship is preserved in the Git history.
+Originally developed collaboratively for the **NASA Space Apps Challenge 2026**. This repository contains subsequent independent development and improvements. Original contributions remain recorded in the Git history.
