@@ -69,7 +69,7 @@ UI redesign; see `docs/UI_REDESIGN_CHANGELOG.md`).
 | Feature | Behaviour | Code |
 | --- | --- | --- |
 | At a glance | Built from the result, without AI: best plan and first sowing window, comparison with the current rotation, main risks and checks, one line per other plan, actionable missing data, typical money line | `results-at-a-glance.tsx`, `lib/result-glance.ts` |
-| Plan cards | Up to three plans: crops, sowing/harvest windows, 0–100 scores ("Unknown" for `null`, never 0), one sentence; "Why this plan?" (benefits, trade-offs, per-crop reasons, local checks); "How this was calculated" (assumptions, missing data, sources) | `plan-card.tsx`, `recommendation-results.tsx` |
+| Plan cards | Up to three plans: crops, sowing/harvest windows, 0–100 scores ("Unknown" for `null`, never 0), one sentence, confidence with the engine's reasons ("Why low: …", all factors on request); "Why this plan?" (benefits, trade-offs, per-crop reasons, local checks); "How this was calculated" (assumptions, missing data, sources) | `plan-card.tsx`, `lib/confidence.ts`, `recommendation-results.tsx` |
 | Current rotation | A separate **Your current rotation** card with any rule violations; if a supplied rotation could not be evaluated the panel says so and points to Missing data | `plan-card.tsx` |
 | Rotation calendar | Shared timeline of all plans, including the hatched bare-soil gap before the first sowing | `charts/rotation-timeline.tsx` |
 | Score charts | Score meters and comparison | `charts/score-meters.tsx`, `charts/score-comparison.tsx` |

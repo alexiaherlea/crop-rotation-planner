@@ -874,3 +874,42 @@ test("a failed calculation shows the returned reason and a next step", () => {
   assert.match(html, /<p>The analysis engine is not ready\.<\/p>/);
   assert.match(html, /Review your field details and press Calculate again\./);
 });
+
+// ---------------------------------------------------------------- Confidence reasons
+const LOW_SENTENCE =
+  "Low confidence (provisional regional rules: calendars shifted by a thermal band, not validated locally; soil: estimate, not an observation; productivity: estimate, not an observation; soil not measured by a laboratory; a serious weather or water warning; some data is missing): a qualitative grade of the evidence, not a probability of success.";
+
+test("confidence reasons are read only from the engine's own confidence sentence", async () => {
+  const { confidenceReasons } = await import("../src/lib/confidence");
+  const low = confidenceReasons({ confidence: "low", explanation: `Chosen because it scores best overall. ${LOW_SENTENCE}` });
+  assert.equal(low.length, 6);
+  assert.equal(low[0], "Provisional regional rules: calendars shifted by a thermal band, not validated locally");
+  assert.equal(low.at(-1), "Some data is missing");
+  // A reason may itself contain parentheses.
+  assert.deepEqual(
+    confidenceReasons({ confidence: "low", explanation: "Low confidence (test (fixture) evaluation, not an agronomic result; some data is missing): a qualitative grade of the evidence, not a probability of success." }),
+    ["Test (fixture) evaluation, not an agronomic result", "Some data is missing"],
+  );
+  // Nothing is guessed: no sentence, a mismatched grade, or "high" without reasons give no reasons.
+  assert.deepEqual(confidenceReasons({ confidence: "low", explanation: "Fictional demo plan." }), []);
+  assert.deepEqual(confidenceReasons({ confidence: "medium", explanation: LOW_SENTENCE }), []);
+  assert.deepEqual(confidenceReasons({ confidence: "high", explanation: "High confidence: a qualitative grade of the evidence, not a probability of success." }), []);
+});
+
+test("plan cards show why confidence is low without changing the grade or the scores", () => {
+  const full = resultSchema.parse(
+    JSON.parse(readFileSync(new URL("../../../packages/contracts/examples/recommendation-result.full.json", import.meta.url), "utf8")),
+  );
+  const plan = { ...full.plans[0], confidence: "low" as const, explanation: `Chosen because it scores best overall. ${LOW_SENTENCE}` };
+  const html = renderToStaticMarkup(createElement(PlanCard, { plan, number: 1 }));
+  assert.match(html, /<p class="confidence" data-level="low">Confidence level: low<\/p>/);
+  assert.match(html, /<strong>Why low:<\/strong> Provisional regional rules: calendars shifted by a thermal band, not validated locally\./);
+  assert.match(html, /See all 6 factors behind this grade/);
+  assert.match(html, /Confidence is a qualitative grade of the evidence, not a probability of success\./);
+  const before = renderToStaticMarkup(createElement(PlanCard, { plan: full.plans[0], number: 1 }));
+  const meters = (markup: string) => markup.match(/aria-label="[^"]+ out of 100"/g);
+  assert.deepEqual(meters(html), meters(before), "score meters are unchanged");
+  // Without the engine sentence (e.g. a demo result) no explanation block appears.
+  const plain = renderToStaticMarkup(createElement(PlanCard, { plan: { ...plan, explanation: "Fictional demo plan." }, number: 1 }));
+  assert.doesNotMatch(plain, /confidence-why/);
+});
