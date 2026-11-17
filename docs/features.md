@@ -42,8 +42,6 @@ as text). Attribution: **NASA GIBS / EOSDIS**; the overlays are labelled "Region
 (km-scale), not a field measurement" and are never inputs to scores. Capability, legend and
 tile failures are isolated from the base map and form.
 
-Provider attribution is always visible in the bottom-right corner of the map (restored in the
-UI redesign; see `docs/UI_REDESIGN_CHANGELOG.md`).
 
 ## Planner form
 
@@ -148,7 +146,7 @@ never changes ranking. Method: `docs/agriculture.md` → Financial estimate.
 - Light/dark appearance follows the operating system (`prefers-color-scheme`) automatically;
   there is no theme selector and no stored preference. All colours, type sizes, spacing,
   radii, shadows and motion come from the design tokens in `app/tokens.css`; the interface
-  styles live in `app/design-system.css` (full description in `docs/UI_REDESIGN_CHANGELOG.md`).
+  styles live in `app/design-system.css`.
 - Palette: deep forest green brand, sage and olive support, warm off-white/stone surfaces,
   charcoal text and muted amber/terracotta for highlights and warnings, with a matching dark
   theme. Geographic imagery keeps its own colours.

@@ -1,0 +1,486 @@
+{
+ "description": "Climate range of the NASA POWER grid cells whose centre lies inside Romania and inside the southern rule boxes of ro_south.json, where the provisional baseline calendars are applied unshifted. Per-cell values are medians over usable years at the cell elevation. Not a validation of those calendars.",
+ "generated_by": "services/engine/tools/build_agroclimate_ro.py baseline",
+ "generated_at": "2026-11-17",
+ "config_version": "2026-11-17.m2",
+ "source": {
+  "id": "nasa-power",
+  "title": "NASA POWER Daily API (MERRA-2 meteorology, 0.5° × 0.625° grid)",
+  "url": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/",
+  "period": {
+   "start_year": 2005,
+   "end_year": 2025
+  }
+ },
+ "envelope": {
+  "thermal_sum_t5": {
+   "p10": 3116.66,
+   "p50": 3246.7,
+   "p90": 3399.49,
+   "cells": 24,
+   "unit": "°C·day"
+  },
+  "gdd10_apr_sep": {
+   "p10": 1851.0,
+   "p50": 1945.5,
+   "p90": 2030.11,
+   "cells": 24,
+   "unit": "°C·day"
+  },
+  "spring_t10_doy": {
+   "p10": 79.3,
+   "p50": 87.0,
+   "p90": 90.7,
+   "cells": 24,
+   "unit": "day of year"
+  },
+  "autumn_t10_doy": {
+   "p10": 311.0,
+   "p50": 314.0,
+   "p90": 320.8,
+   "cells": 24,
+   "unit": "day of year"
+  },
+  "frost_free_days": {
+   "p10": 211.0,
+   "p50": 220.0,
+   "p90": 227.7,
+   "cells": 24,
+   "unit": "days"
+  }
+ },
+ "cells": [
+  {
+   "latitude": 44.0,
+   "longitude": 23.125,
+   "box": "Oltenia plain",
+   "elevation_m": 76.25,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3441.6,
+    "gdd10_apr_sep": 2078.0,
+    "spring_t10_doy": 75.0,
+    "autumn_t10_doy": 315.0,
+    "frost_free_days": 225.0,
+    "lgp_t5_days": 277.0,
+    "mean_t_apr_sep_c": 21.3,
+    "precip_mm": 615.6,
+    "et0_mm": 1100.9
+   }
+  },
+  {
+   "latitude": 44.0,
+   "longitude": 23.75,
+   "box": "Oltenia plain",
+   "elevation_m": 98.11,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3407.5,
+    "gdd10_apr_sep": 2025.7,
+    "spring_t10_doy": 78.0,
+    "autumn_t10_doy": 315.0,
+    "frost_free_days": 223.0,
+    "lgp_t5_days": 274.0,
+    "mean_t_apr_sep_c": 20.95,
+    "precip_mm": 606.4,
+    "et0_mm": 1082.0
+   }
+  },
+  {
+   "latitude": 44.0,
+   "longitude": 24.375,
+   "box": "Oltenia plain",
+   "elevation_m": 90.15,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3411.0,
+    "gdd10_apr_sep": 2032.0,
+    "spring_t10_doy": 80.0,
+    "autumn_t10_doy": 314.0,
+    "frost_free_days": 225.0,
+    "lgp_t5_days": 272.0,
+    "mean_t_apr_sep_c": 21.02,
+    "precip_mm": 580.9,
+    "et0_mm": 1081.5
+   }
+  },
+  {
+   "latitude": 44.0,
+   "longitude": 25.0,
+   "box": "Muntenia plain",
+   "elevation_m": 88.09,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3373.3,
+    "gdd10_apr_sep": 2016.2,
+    "spring_t10_doy": 80.0,
+    "autumn_t10_doy": 314.0,
+    "frost_free_days": 226.0,
+    "lgp_t5_days": 273.0,
+    "mean_t_apr_sep_c": 20.97,
+    "precip_mm": 595.4,
+    "et0_mm": 1064.1
+   }
+  },
+  {
+   "latitude": 44.0,
+   "longitude": 25.625,
+   "box": "Muntenia plain",
+   "elevation_m": 76.72,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3380.8,
+    "gdd10_apr_sep": 2009.2,
+    "spring_t10_doy": 79.0,
+    "autumn_t10_doy": 317.0,
+    "frost_free_days": 226.0,
+    "lgp_t5_days": 275.0,
+    "mean_t_apr_sep_c": 20.94,
+    "precip_mm": 583.6,
+    "et0_mm": 1065.5
+   }
+  },
+  {
+   "latitude": 44.0,
+   "longitude": 28.125,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 97.54,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3281.2,
+    "gdd10_apr_sep": 1894.1,
+    "spring_t10_doy": 81.0,
+    "autumn_t10_doy": 322.0,
+    "frost_free_days": 227.0,
+    "lgp_t5_days": 284.0,
+    "mean_t_apr_sep_c": 20.19,
+    "precip_mm": 523.1,
+    "et0_mm": 1100.0
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 23.125,
+   "box": "Oltenia plain",
+   "elevation_m": 189.81,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3089.4,
+    "gdd10_apr_sep": 1845.3,
+    "spring_t10_doy": 88.0,
+    "autumn_t10_doy": 312.0,
+    "frost_free_days": 221.0,
+    "lgp_t5_days": 261.0,
+    "mean_t_apr_sep_c": 19.98,
+    "precip_mm": 671.0,
+    "et0_mm": 990.4
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 23.75,
+   "box": "Oltenia plain",
+   "elevation_m": 204.69,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3111.2,
+    "gdd10_apr_sep": 1826.9,
+    "spring_t10_doy": 87.0,
+    "autumn_t10_doy": 311.0,
+    "frost_free_days": 221.0,
+    "lgp_t5_days": 262.0,
+    "mean_t_apr_sep_c": 19.94,
+    "precip_mm": 646.5,
+    "et0_mm": 1021.4
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 24.375,
+   "box": "Oltenia plain",
+   "elevation_m": 188.91,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3174.8,
+    "gdd10_apr_sep": 1869.2,
+    "spring_t10_doy": 87.0,
+    "autumn_t10_doy": 311.0,
+    "frost_free_days": 220.0,
+    "lgp_t5_days": 264.0,
+    "mean_t_apr_sep_c": 20.17,
+    "precip_mm": 652.2,
+    "et0_mm": 1010.9
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 25.0,
+   "box": "Muntenia plain",
+   "elevation_m": 176.55,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3129.4,
+    "gdd10_apr_sep": 1864.3,
+    "spring_t10_doy": 83.0,
+    "autumn_t10_doy": 311.0,
+    "frost_free_days": 220.0,
+    "lgp_t5_days": 265.0,
+    "mean_t_apr_sep_c": 20.1,
+    "precip_mm": 647.4,
+    "et0_mm": 989.7
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 25.625,
+   "box": "Muntenia plain",
+   "elevation_m": 130.16,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3150.7,
+    "gdd10_apr_sep": 1919.5,
+    "spring_t10_doy": 83.0,
+    "autumn_t10_doy": 313.0,
+    "frost_free_days": 211.0,
+    "lgp_t5_days": 263.0,
+    "mean_t_apr_sep_c": 20.34,
+    "precip_mm": 643.4,
+    "et0_mm": 1007.3
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 26.25,
+   "box": "Muntenia plain",
+   "elevation_m": 76.68,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3240.2,
+    "gdd10_apr_sep": 1954.8,
+    "spring_t10_doy": 83.0,
+    "autumn_t10_doy": 313.0,
+    "frost_free_days": 218.0,
+    "lgp_t5_days": 267.0,
+    "mean_t_apr_sep_c": 20.51,
+    "precip_mm": 609.9,
+    "et0_mm": 1021.7
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 26.875,
+   "box": "Muntenia plain",
+   "elevation_m": 50.18,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3298.4,
+    "gdd10_apr_sep": 1977.0,
+    "spring_t10_doy": 87.0,
+    "autumn_t10_doy": 316.0,
+    "frost_free_days": 220.0,
+    "lgp_t5_days": 270.0,
+    "mean_t_apr_sep_c": 20.68,
+    "precip_mm": 546.9,
+    "et0_mm": 1052.3
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 27.5,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 32.13,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3349.2,
+    "gdd10_apr_sep": 2032.2,
+    "spring_t10_doy": 83.0,
+    "autumn_t10_doy": 318.0,
+    "frost_free_days": 220.0,
+    "lgp_t5_days": 272.0,
+    "mean_t_apr_sep_c": 20.96,
+    "precip_mm": 528.7,
+    "et0_mm": 1109.2
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 28.125,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 57.89,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3284.4,
+    "gdd10_apr_sep": 1945.0,
+    "spring_t10_doy": 89.0,
+    "autumn_t10_doy": 318.0,
+    "frost_free_days": 218.0,
+    "lgp_t5_days": 275.0,
+    "mean_t_apr_sep_c": 20.47,
+    "precip_mm": 527.7,
+    "et0_mm": 1092.1
+   }
+  },
+  {
+   "latitude": 44.5,
+   "longitude": 28.75,
+   "box": "Dobrogea",
+   "elevation_m": 46.92,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3253.2,
+    "gdd10_apr_sep": 1873.5,
+    "spring_t10_doy": 93.0,
+    "autumn_t10_doy": 322.0,
+    "frost_free_days": 268.0,
+    "lgp_t5_days": 287.0,
+    "mean_t_apr_sep_c": 20.22,
+    "precip_mm": 512.3,
+    "et0_mm": 1040.2
+   }
+  },
+  {
+   "latitude": 45.0,
+   "longitude": 26.875,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 87.74,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3204.9,
+    "gdd10_apr_sep": 1928.0,
+    "spring_t10_doy": 89.0,
+    "autumn_t10_doy": 313.0,
+    "frost_free_days": 211.0,
+    "lgp_t5_days": 262.0,
+    "mean_t_apr_sep_c": 20.43,
+    "precip_mm": 558.5,
+    "et0_mm": 1026.2
+   }
+  },
+  {
+   "latitude": 45.0,
+   "longitude": 27.5,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 29.66,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3281.1,
+    "gdd10_apr_sep": 2008.8,
+    "spring_t10_doy": 89.0,
+    "autumn_t10_doy": 314.0,
+    "frost_free_days": 218.0,
+    "lgp_t5_days": 265.0,
+    "mean_t_apr_sep_c": 20.88,
+    "precip_mm": 515.5,
+    "et0_mm": 1081.0
+   }
+  },
+  {
+   "latitude": 45.0,
+   "longitude": 28.125,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 65.69,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3206.8,
+    "gdd10_apr_sep": 1946.0,
+    "spring_t10_doy": 90.0,
+    "autumn_t10_doy": 314.0,
+    "frost_free_days": 218.0,
+    "lgp_t5_days": 266.0,
+    "mean_t_apr_sep_c": 20.52,
+    "precip_mm": 492.9,
+    "et0_mm": 1090.2
+   }
+  },
+  {
+   "latitude": 45.0,
+   "longitude": 28.75,
+   "box": "Dobrogea",
+   "elevation_m": 56.16,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3218.9,
+    "gdd10_apr_sep": 1921.0,
+    "spring_t10_doy": 90.0,
+    "autumn_t10_doy": 317.0,
+    "frost_free_days": 228.0,
+    "lgp_t5_days": 274.0,
+    "mean_t_apr_sep_c": 20.39,
+    "precip_mm": 474.6,
+    "et0_mm": 1088.1
+   }
+  },
+  {
+   "latitude": 45.0,
+   "longitude": 29.375,
+   "box": "Dobrogea",
+   "elevation_m": 5.3,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3319.9,
+    "gdd10_apr_sep": 1933.4,
+    "spring_t10_doy": 91.0,
+    "autumn_t10_doy": 324.0,
+    "frost_free_days": 266.0,
+    "lgp_t5_days": 288.0,
+    "mean_t_apr_sep_c": 20.47,
+    "precip_mm": 444.5,
+    "et0_mm": 1071.1
+   }
+  },
+  {
+   "latitude": 45.5,
+   "longitude": 26.875,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 400.86,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 2570.9,
+    "gdd10_apr_sep": 1517.6,
+    "spring_t10_doy": 101.0,
+    "autumn_t10_doy": 308.0,
+    "frost_free_days": 191.0,
+    "lgp_t5_days": 240.0,
+    "mean_t_apr_sep_c": 18.05,
+    "precip_mm": 619.7,
+    "et0_mm": 824.7
+   }
+  },
+  {
+   "latitude": 45.5,
+   "longitude": 27.5,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 48.86,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3215.5,
+    "gdd10_apr_sep": 1972.2,
+    "spring_t10_doy": 89.0,
+    "autumn_t10_doy": 313.0,
+    "frost_free_days": 211.0,
+    "lgp_t5_days": 259.0,
+    "mean_t_apr_sep_c": 20.71,
+    "precip_mm": 520.8,
+    "et0_mm": 1076.1
+   }
+  },
+  {
+   "latitude": 45.5,
+   "longitude": 28.125,
+   "box": "Bărăgan and lower Siret plain",
+   "elevation_m": 45.91,
+   "usable_years": 21,
+   "indicators": {
+    "thermal_sum_t5": 3198.0,
+    "gdd10_apr_sep": 1959.0,
+    "spring_t10_doy": 89.0,
+    "autumn_t10_doy": 313.0,
+    "frost_free_days": 218.0,
+    "lgp_t5_days": 260.0,
+    "mean_t_apr_sep_c": 20.61,
+    "precip_mm": 492.3,
+    "et0_mm": 1096.4
+   }
+  }
+ ]
+}

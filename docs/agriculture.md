@@ -62,6 +62,9 @@ Environmental datasets give regional or modelled context, not field measurements
 
 - One 3×3 SRTM neighbourhood per sample point (about 30 m), Horn slope estimate in percent,
   passed as `static.slope_pct` to the erosion component of the soil score.
+- The neighbourhood's centre elevation at the representative point is kept as
+  `static.point_elevation_m` (absent when SRTM fails). It is used only by the agroclimatic
+  profile (§2); ET₀ and the evaluator keep NASA POWER's grid-cell `elevation_m`.
 - SRTMGL1 covers 60°S–60°N, including Romania (checked at eight locations).
 - OpenTopoData's public limits are 1 request/s and 1,000/day; samples are batched into one
   request. This suits a prototype, not production-scale traffic.
@@ -153,6 +156,48 @@ overwinter cereal cover, overwinter rye, short summer cover).
   barley and rapeseed; all Romanian parameters for the eight later crops (oats, sorghum, dry
   beans, sugar beet, spring barley, triticale, winter rye, potato); winter-wheat proxies for
   triticale and rye; cover-crop suggestions and timing.
+
+### Agroclimatic profile (descriptive; not yet used by any rule)
+
+Code: `evaluator/agroclimate.py`, parameters `evaluator/rules/agroclimate.json`. The pipeline
+attaches `environment["agroclimate"]` to every computed request. Nothing reads it yet, so it
+changes no calendar, score, ranking, confidence, money estimate or API field. It is the input
+for replacing the lat/lon boxes and thermal-band shifts above with climate-based rules.
+
+- **Indicators**, per usable calendar year (≥ 98 % of days observed; ≥ 10 years or the point
+  is `unclassified`), summarised as median / 20th / 80th percentile: days and thermal sum
+  above 5 °C, degree days above 10 °C (April–September, capped at 30 °C), dates when the
+  5-day mean temperature first reaches 5 / 8 / 10 °C (from 1 February) and last stays at or
+  above 10 / 5 °C, frost dates (≤ 0 °C and ≤ −2 °C) and the frost-free period, winter
+  minimum, days with Tmax ≥ 32 °C in June–August, precipitation, ET₀, April–September water
+  balance and agricultural-year (September–August) precipitation.
+- **Elevation.** NASA POWER temperature describes the grid cell at its mean elevation.
+  Temperature indicators are moved to the SRTM point elevation at 6.5 °C/km, with a
+  4–7 °C/km range kept as an uncertainty interval (model assumption). Precipitation and ET₀
+  are not adjusted. Without a point elevation the thermal descriptors are `uncertain`.
+- **Established thresholds** (environmental descriptors only; they do not validate crop
+  calendars or suitability): EU Regulation 1305/2013 Annex III low temperature (≤ 180 days
+  or ≤ 1,500 °C·day above 5 °C), dryness (P/PET ≤ 0.5) and steep slope (≥ 15 %); UNEP (1992)
+  aridity classes from long-term mean P / mean ET₀. FAO-56 ET₀ stands in for PET, so class
+  edges transfer only approximately.
+- **Model assumptions:** the baseline envelope, the 10th–90th percentile range of the
+  indicators over the 24 NASA POWER cells inside the southern rule boxes
+  (`rules/agroclimate_baseline_ro.json`, built by `tools/build_agroclimate_ro.py`). A point
+  is `within`, `cooler` or `warmer`; `beyond_baseline` gives the signed distance outside it per
+  indicator. The southern calendars are unvalidated, so "within" means "similar climate to
+  where the provisional calendars are applied", not "calendars correct here". Also assumed:
+  "near threshold" = within 20 % of an Annex III limit; "near envelope edge" = within one
+  standard error of the point's long-term mean.
+- **Status:** `classified`; `transitional` (near a threshold or envelope edge); `uncertain`
+  (elevation unknown, or the 4–7 °C/km range changes a thermal descriptor); `unclassified`.
+  Every descriptor states its `basis`; `legacy` records the rules actually applied today.
+
+On the 17 real test locations (2005–2025) the descriptors follow the expected gradients:
+the southern plain points lie within the envelope; Transylvania, Moldavia, the Subcarpathians
+and the mountains are cooler; Vatra Dornei is near the low-temperature threshold. Râmnicu
+Sărat sits inside the Bărăgan box yet is cooler than the baseline. With FAO-56 ET₀ the
+Bărăgan, Adamclisi and Danube Delta cells are semi-arid (P/ET₀ < 0.5). These are software
+and consistency checks, not validation against independent agronomic evidence.
 
 ---
 

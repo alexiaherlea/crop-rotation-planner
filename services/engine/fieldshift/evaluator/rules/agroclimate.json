@@ -1,0 +1,142 @@
+{
+  "version": "2026-11-17.m2",
+  "purpose": "Descriptive agroclimatic classification of a point (docs/agriculture.md, 'Agroclimatic profile'). Not read by crop rules: it does not change calendars, scores, ranking or confidence. Environmental classes do not validate crop calendars or crop suitability.",
+  "basis_vocabulary": {
+    "established_threshold": "Threshold value reported by an official or primary source for the stated purpose. Applying it to a single point from NASA POWER data is still a derived use.",
+    "model_assumption": "CropPilot modelling choice. Reasonable, documented, not validated."
+  },
+  "data_requirements": {
+    "min_usable_years": {
+      "value": 10,
+      "basis": "model_assumption",
+      "note": "Same minimum as the climate-context trend rule; fewer usable calendar years → unclassified."
+    },
+    "min_valid_day_fraction": {
+      "value": 0.98,
+      "basis": "model_assumption",
+      "note": "A calendar year is usable only if at least this share of its days has minimum, maximum and mean temperature and precipitation. Remaining gaps are filled like the evaluator does (temperature carried forward, rain 0)."
+    }
+  },
+  "indicator_settings": {
+    "running_mean_days": {
+      "value": 5,
+      "basis": "model_assumption",
+      "note": "Trailing running mean of daily mean temperature used for spring and autumn threshold dates."
+    },
+    "spring_search": {
+      "start": "02-01",
+      "end": "06-30",
+      "basis": "model_assumption",
+      "note": "Spring date = first day in this window whose running mean reaches the threshold (first crossing). January warm spells are ignored. Air temperature is used as a proxy for soil-temperature sowing triggers; it is not soil temperature."
+    },
+    "autumn_search": {
+      "start": "07-01",
+      "end": "12-31",
+      "basis": "model_assumption",
+      "note": "Autumn date = last day in this window whose running mean is at or above the threshold."
+    },
+    "spring_thresholds_c": [5, 8, 10],
+    "autumn_thresholds_c": [10, 5],
+    "gdd10_cap_c": {
+      "value": 30,
+      "basis": "model_assumption",
+      "note": "Same capped degree-day form as the evaluator's maize maturity check."
+    },
+    "hot_day_tmax_c": {
+      "value": 32,
+      "basis": "established_threshold",
+      "source_ids": ["anm-agroclimate-2019"],
+      "note": "ANM counts maximum temperatures equal to or above 32 °C in June–August as heat stress ('arșiță'). Only the day count is reported; ANM's unit formula was not confirmed."
+    },
+    "severe_frost_tmin_c": {
+      "value": -15,
+      "basis": "model_assumption",
+      "note": "Reported as a count only (winter severity context). Crop-specific winterkill thresholds stay in the crop rules."
+    }
+  },
+  "lapse_rate": {
+    "central_c_per_km": 6.5,
+    "range_c_per_km": [4.0, 7.0],
+    "basis": "model_assumption",
+    "note": "NASA POWER temperature describes the grid cell at its mean elevation. Temperature indicators are moved to the field's SRTM elevation with this lapse rate. 6.5 °C/km is the standard-atmosphere value, not a measured surface lapse rate; the range is a CropPilot uncertainty band (winter inversions in Carpathian basins can break any fixed rate). Precipitation and reference evapotranspiration are not adjusted."
+  },
+  "low_temperature": {
+    "lgp_t5_max_days": 180,
+    "thermal_sum_t5_max_degree_days": 1500,
+    "basis": "established_threshold",
+    "source_ids": ["eu-1305-2013-annex-iii"],
+    "note": "Regulation (EU) No 1305/2013, Annex III, low-temperature criterion (growing period > 5 °C ≤ 180 days, or thermal-time sum > 5 °C ≤ 1,500 degree-days). Designed to designate areas with natural constraints, not to judge crops. The thermal sum is computed as Σ(Tmean − 5 °C) on days above 5 °C; the JRC computation guidelines (Terres et al. 2016, EUR 27950) could not be retrieved, so this summation form is a derived choice."
+  },
+  "dryness": {
+    "aridity_index_max": 0.5,
+    "basis": "established_threshold",
+    "source_ids": ["eu-1305-2013-annex-iii"],
+    "note": "Annex III dryness criterion P/PET ≤ 0.5. PET here is FAO-56 reference evapotranspiration from the data service; the Annex does not fix a PET method."
+  },
+  "steep_slope": {
+    "min_slope_pct": 15,
+    "basis": "established_threshold",
+    "source_ids": ["eu-1305-2013-annex-iii"],
+    "note": "Annex III steep-slope criterion. The SRTM slope is a 3×3 neighbourhood estimate around the point."
+  },
+  "aridity_classes": {
+    "basis": "established_threshold",
+    "source_ids": ["unep-aridity-1992"],
+    "note": "UNEP (1992) aridity classes of AI = P/PET, lower bound inclusive. The atlas used a different PET method from FAO-56, so class edges transfer only approximately. Long-term mean P divided by long-term mean ET0 over usable years.",
+    "classes": [
+      { "id": "hyper_arid", "lower": 0.0 },
+      { "id": "arid", "lower": 0.05 },
+      { "id": "semi_arid", "lower": 0.2 },
+      { "id": "dry_sub_humid", "lower": 0.5 },
+      { "id": "humid", "lower": 0.65 }
+    ]
+  },
+  "near_threshold_margin": {
+    "value": 0.2,
+    "basis": "model_assumption",
+    "note": "A point is near an Annex III threshold when its value lies within 20 % of it on the unconstrained side. Chosen by analogy with Article 32(3), which uses a 20 % margin for combined criteria; not a regulatory use."
+  },
+  "interannual_dominance_min": {
+    "value": 0.6667,
+    "basis": "model_assumption",
+    "note": "The moisture class is flagged 'variable_between_years' when the yearly class differs from the long-term class in more than one third of usable years. Informational; it does not change the point's status, which depends on the thermal descriptors."
+  },
+  "thermal_baseline": {
+    "basis": "model_assumption",
+    "baseline_status": "provisional",
+    "note": "Compares the point with the climate range of the NASA POWER cells inside the current southern rule zones, where the existing calendars are applied unshifted. Those calendars are unvalidated provisional baselines: 'within' means 'similar climate to where the baseline calendars are used today', not 'calendars correct here'.",
+    "envelope_percentiles": [10, 90],
+    "edge_standard_errors": 1.0,
+    "edge_note": "Near an envelope edge = the point's long-term median of the primary indicator lies within one standard error of its long-term mean (interannual standard deviation / √years) of the 10th or 90th percentile edge. The interannual spread itself is wider than the envelope and would flag almost every point.",
+    "primary_indicator": "thermal_sum_t5",
+    "indicators": {
+      "thermal_sum_t5": { "cooler_when": "lower", "unit": "°C·day" },
+      "gdd10_apr_sep": { "cooler_when": "lower", "unit": "°C·day" },
+      "spring_t10_doy": { "cooler_when": "higher", "unit": "day of year" },
+      "autumn_t10_doy": { "cooler_when": "lower", "unit": "day of year" },
+      "frost_free_days": { "cooler_when": "lower", "unit": "days" }
+    }
+  },
+  "sources": [
+    {
+      "id": "eu-1305-2013-annex-iii",
+      "title": "Regulation (EU) No 1305/2013, Annex III: biophysical criteria for the delimitation of areas facing natural constraints (OJ L 347, 20.12.2013)",
+      "url": "https://www.legislation.gov.uk/eur/2013/1305/annex/III/adopted"
+    },
+    {
+      "id": "unep-aridity-1992",
+      "title": "UNEP (1992) World Atlas of Desertification aridity classes, as presented by the JRC World Atlas of Desertification",
+      "url": "https://wad.jrc.ec.europa.eu/patternsaridity"
+    },
+    {
+      "id": "anm-agroclimate-2019",
+      "title": "Alexandru, Mateescu, Tudor, Leonard (2019). Analysis of agroclimatic resources in Romania in the current and foreseeable climate change. Scientific Papers. Series A. Agronomy LXII(1):221–229",
+      "url": "https://agronomyjournal.usamv.ro/pdf/2019/issue_1/Art31.pdf"
+    },
+    {
+      "id": "nasa-power-elevation",
+      "title": "NASA POWER: meteorology refers to the grid cell; the site-elevation option corrects pressure only",
+      "url": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/"
+    }
+  ]
+}

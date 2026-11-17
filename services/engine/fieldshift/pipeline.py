@@ -7,6 +7,7 @@ from .data_service import build_environment
 from .data_service.land_cover import assess_land_cover
 from .demo import recommend_demo
 from .evaluator import climate_context, evaluate, load_rules
+from .evaluator.agroclimate import agroclimate_profile
 from .evaluator.economics import add_economics
 from .evaluator.rules import load_provisional_romania_rules
 from .geography import validate_field_boundary, validate_location
@@ -36,6 +37,22 @@ def start_from_today(request: dict, today: date | None = None) -> tuple[dict, st
         f"from today ({today.isoformat()})."
     )
     return {**request, "available_from": today.isoformat()}, note
+
+
+def describe_agroclimate(environment: dict, location: dict) -> dict:
+    """Descriptive agroclimatic profile of the point (internal; not part of the result).
+
+    No rule reads it yet, so it cannot change plans, scores, confidence or money estimates.
+    A failure here must never block a calculation: it degrades to an unclassified profile.
+    """
+    try:
+        return agroclimate_profile(environment, location)
+    except Exception as error:  # descriptive only; never block the agronomic result
+        return {
+            "status": "unclassified",
+            "descriptive_only": True,
+            "notes": [f"Agroclimatic profile unavailable ({type(error).__name__})."],
+        }
 
 
 def recommend(request: dict, request_id: str) -> dict:
@@ -75,6 +92,7 @@ def _recommend_mode(request: dict, request_id: str) -> dict:
     environment = build_environment(request)
     environment["sources"].extend(land_cover_sources)
     environment["land_cover"] = land_cover
+    environment["agroclimate"] = describe_agroclimate(environment, request["location"])
     rules = load_rules(request["location"])
     if not rules.get("crops"):
         rules = load_provisional_romania_rules(request["location"], environment)

@@ -72,7 +72,7 @@ it is internal and renaming it would touch every import.
 | Web UI (`apps/web/src/components`, `src/app/page.tsx`) | Full-screen map, location search, point selection, planner form, results panel, charts, Survival Mode, money inputs, AI summary button, print sheet. No agronomic formulas live in UI components. |
 | Web API (`apps/web/src/app/api`, `src/lib/server`) | Request validation against the shared contract, engine HTTP call with timeout and cancellation, result validation (schema + semantic rules), geocoding proxy, optional public-data cache, optional OpenAI summary, structured logs. |
 | `data_service` | `build_environment(request) -> dict`: daily weather with sources and gaps, soil and terrain samples, climate context, quality counters, land-cover screening. |
-| `evaluator` | `load_rules(location) -> dict` and `evaluate(rotation, request, environment, rules) -> dict`: calendars, succession rules, historical replay, criterion scores independent of farmer weights; also the per-plan money estimate. |
+| `evaluator` | `load_rules(location) -> dict` and `evaluate(rotation, request, environment, rules) -> dict`: calendars, succession rules, historical replay, criterion scores independent of farmer weights; also the per-plan money estimate and a descriptive agroclimatic profile of the point (`agroclimate_profile`, not yet read by any rule). |
 | `recommender` | `recommend_rotations(request, environment, rules, evaluate) -> list[plan]`: applies priorities, searches and selects up to three distinct plans, compares scenarios, writes explanations. |
 | `pipeline` | Wires the modules, enforces "computed never falls back to demo", validates the result. |
 | `packages/contracts` | Zod schema (`src/index.ts`), `validateResultSemantics`, generated JSON Schemas consumed by Python, fictional examples. |
@@ -94,7 +94,13 @@ documented in `docs/agriculture.md` (Recommendation engine).
   three plans, each with three main crops and calendar windows.
 - `examples/` holds fictional requests/results (`*.full.json` exercise every optional field).
 - A structural change must update the Zod source, regenerated schemas, examples and
-  consumers together.
+  consumers together, in the same commit (`pnpm contracts:generate` after editing the Zod
+  source). Treat any contract change as affecting every producer and consumer.
+- Frontend and backend import types from `@croppilot/contracts`; never redeclare contract
+  interfaces by hand.
+- Coordinates are named `latitude` and `longitude` (WGS84) everywhere; Leaflet receives
+  `[lat, lon]` arrays. Dates are ISO `YYYY-MM-DD`; quantities carry explicit units in field
+  names or descriptions, and unknown values are `null`, never zero.
 
 ## Configuration
 
@@ -137,7 +143,9 @@ variables always win over `.env` values. Do not create per-app environment files
    `X-Request-ID`, the browser's abort signal and `ENGINE_TIMEOUT_MS`.
 3. The engine validates against the JSON Schema, checks the point against Romania
    (422 outside), builds the environment (POWER, SoilGrids and SRTM in parallel under
-   `DATA_DEADLINE_S`), loads rules, runs the recommender, adds the money estimate and
+   `DATA_DEADLINE_S`), attaches the agroclimatic profile to the environment (internal; a
+   failure degrades to "unclassified"), loads rules, runs the recommender, adds the money
+   estimate and
    validates the result.
 4. Next.js re-validates the result (schema, semantics, matching `request_id` and location,
    no overlapping calendars, no sowing before `available_from`, no excluded crops) and
