@@ -2,6 +2,7 @@ import type { RotationPlan } from "@croppilot/contracts";
 import ScoreMeters from "./charts/score-meters";
 import { firstSentence } from "@/lib/result-glance";
 import PlanMoney from "./plan-money";
+import { confidenceReasons } from "@/lib/confidence";
 const date = (value: string) =>
   new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -17,6 +18,7 @@ export default function PlanCard({
   number?: number;
   baseline?: boolean;
 }) {
+  const reasons = confidenceReasons(plan);
   return (
     <article className={baseline ? "plan baseline-plan" : "plan"} data-plan={baseline ? "baseline" : number}>
       <p className="eyebrow">
@@ -48,6 +50,26 @@ export default function PlanCard({
         Confidence level:{" "}
         {{ low: "low", medium: "medium", high: "high" }[plan.confidence]}
       </p>
+      {reasons.length > 0 && (
+        <div className="confidence-why">
+          <p>
+            <strong>Why {plan.confidence}:</strong> {reasons[0]}.
+          </p>
+          {reasons.length > 1 && (
+            <details>
+              <summary>See all {reasons.length} factors behind this grade</summary>
+              <ul>
+                {reasons.map((reason, index) => (
+                  <li key={`${index}-${reason}`}>{reason}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <p className="confidence-note">
+            Confidence is a qualitative grade of the evidence, not a probability of success.
+          </p>
+        </div>
+      )}
       <PlanMoney economics={plan.economics} />
       {baseline &&
         plan.violations !== undefined &&

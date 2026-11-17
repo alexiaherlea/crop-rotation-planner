@@ -385,3 +385,24 @@ def test_full_p3_p4_execution_time_is_well_within_engine_timeout(capsys):
     with capsys.disabled():
         print(f"\n[P3+P4 timing] cold full request: {elapsed_ms:.0f} ms (ENGINE_TIMEOUT_MS={timeout})")
     assert elapsed_ms < 0.25 * timeout
+
+
+CONFIDENCE_SENTENCE = re.compile(
+    r"(Low|Medium|High) confidence(?: \((.+?)\))?: a qualitative grade of the evidence, not a probability of success\.$"
+)
+
+
+def test_explanations_end_with_the_confidence_sentence_the_interface_reads():
+    """The web app shows `plan.confidence` with the reasons from this final sentence."""
+    result = cached_run(make_request(current_rotation=["maize", "winter_wheat"]))
+    plans = result["plans"] + ([result["baseline"]] if result.get("baseline") else [])
+    assert plans
+    for plan in plans:
+        match = CONFIDENCE_SENTENCE.search(plan["explanation"])
+        assert match, plan["explanation"]
+        assert match.group(1).lower() == plan["confidence"]
+        reasons = match.group(2)
+        # Only "high" may come without reasons; every listed reason is a short phrase.
+        assert reasons or plan["confidence"] == "high"
+        for reason in (reasons or "").split("; "):
+            assert reason and reason == reason.strip() and len(reason) < 160

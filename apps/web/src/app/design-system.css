@@ -997,7 +997,7 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "eyebrow" "title" "sub" "seq" "scores" "summary" "conf" "money" "viol" "why";
+  grid-template-areas: "eyebrow" "title" "sub" "seq" "scores" "summary" "conf" "confwhy" "money" "viol" "why";
   align-content: start;
   min-width: 0;
   padding: var(--cp-space-6);
@@ -1079,6 +1079,28 @@ body {
 .map-experience .plan .confidence[data-level="low"] { border-color: var(--cp-warning-border); background: var(--cp-warning-soft); color: var(--cp-warning-ink); }
 .map-experience .plan .confidence[data-level="low"]::before { background: linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, var(--cp-warning-border) 35% 65%, transparent 65% 70%, var(--cp-warning-border) 70%); }
 
+/* The engine's own reasons for the confidence grade, read from the plan explanation. */
+.map-experience .confidence-why {
+  grid-area: confwhy;
+  align-self: start;
+  margin: var(--cp-space-2) 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius-md);
+  background: var(--cp-surface-muted);
+  font-size: var(--cp-text-xs);
+}
+.map-experience .plan:has(.confidence[data-level="low"]) .confidence-why { border-color: var(--cp-warning-border); background: var(--cp-warning-soft); }
+.map-experience .confidence-why p { margin: 0; color: var(--cp-text); font-size: var(--cp-text-xs) !important; line-height: var(--cp-leading-normal); }
+.map-experience .confidence-why p strong { font-weight: var(--cp-weight-semibold); }
+.map-experience .confidence-why details { margin-top: 4px; }
+.map-experience .confidence-why summary { display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--cp-accent-text); font-size: var(--cp-text-xs); font-weight: var(--cp-weight-semibold); list-style: none; cursor: pointer; }
+.map-experience .confidence-why summary::-webkit-details-marker { display: none; }
+.map-experience .confidence-why summary::before { content: ""; width: 6px; height: 6px; margin: 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--cp-duration) var(--cp-ease); }
+.map-experience .confidence-why details[open] summary::before { transform: rotate(45deg); }
+.map-experience .confidence-why ul { margin: 2px 0 6px; padding-left: 18px; color: var(--cp-text-muted); font-size: var(--cp-text-xs); }
+.map-experience .confidence-why li { font-size: var(--cp-text-xs) !important; }
+.map-experience .confidence-why .confidence-note { margin-top: 6px; color: var(--cp-text-muted); }
 .map-experience .plan > :is(.baseline-violations, .baseline-no-violations) { grid-area: viol; margin: var(--cp-space-4) 0 0; }
 .map-experience .baseline-violations { padding: var(--cp-space-4); border: 1px solid var(--cp-warning-border) !important; border-left: 4px solid var(--cp-warning) !important; border-radius: var(--cp-radius-md); background: var(--cp-warning-soft) !important; color: var(--cp-text) !important; }
 .map-experience .baseline-violations h4 { margin: 0 0 6px; color: var(--cp-warning-ink); font-size: var(--cp-text-sm); }
@@ -1103,6 +1125,7 @@ body {
       "seq scores"
       "seq summary"
       "seq conf"
+      "seq confwhy"
       "money money"
       "viol viol"
       "why why";

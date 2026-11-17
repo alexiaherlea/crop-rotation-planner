@@ -305,6 +305,23 @@ Confidence is a qualitative evidence grade, **not a probability**:
 - **high** — none of the above. In practice the evaluator always marks soil and productivity
   as estimated and adds a winterkill gap, so "high" is not reached.
 
+Confidence grades the **evidence**, not the plan's quality, and it never affects scores,
+ranking or selection. Most conditions are properties of the field and the request (rules zone,
+crop history, soil source, missing data), so in practice every plan of one result receives the
+same grade and the same reasons. The decisive "low" condition for ordinary fields is location:
+outside the four southern-plains rule boxes the engine uses provisional thermal-band rules,
+which caps every plan at "low". Inside them, the floor is "medium" (soil and productivity are
+always estimates). Checked with the real engine on the offline fixture: Fundulea → medium for
+all plans; Cluj-Napoca → low for all plans, with "provisional regional rules" as the only
+additional reason (2026-11-17).
+
+The reasons are written into the last sentence of each plan explanation
+(`"<Level> confidence (<reason>; …): a qualitative grade of the evidence, not a probability of
+success."`), low-level reasons first. The web app reads that sentence (`apps/web/src/lib/
+confidence.ts`) and shows the first reason under the confidence label, with all reasons on
+request; `test_explanations_end_with_the_confidence_sentence_the_interface_reads` guards the
+format. No structured `confidence_reasons` field exists in the contract.
+
 Plan `source_id`s always resolve to `sources`; unresolved IDs are dropped and reported.
 `scores` always carry all four criteria (`null` when unknown). `local_checks` lists the
 recommender's checks then the evaluator's. `violations` appears only on `baseline`.
