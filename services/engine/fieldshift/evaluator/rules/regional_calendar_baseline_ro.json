@@ -1,0 +1,249 @@
+{
+ "description": "Thermal time represented by each provisional southern calendar date, from the same NASA POWER cells as agroclimate_baseline_ro.json. Requirements are medians across cells; envelopes are the 10th–90th percentile range (day of year) of the dates on which the cells reach them. Derived from unvalidated calendars: a modelling device, not an agronomic requirement.",
+ "generated_by": "services/engine/tools/build_agroclimate_ro.py calendars",
+ "generated_at": "2026-11-17",
+ "config_version": "2026-11-17.m3-winter-cereals",
+ "base_temperature_c": 0.0,
+ "source": {
+  "id": "nasa-power",
+  "period": {
+   "start_year": 2005,
+   "end_year": 2025
+  },
+  "cells": 24
+ },
+ "crops": {
+  "winter_wheat": {
+   "method": "winter_cereal_thermal_time",
+   "sowing_start": {
+    "baseline_date": "10-01",
+    "requirement": 637.9,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 270.3,
+     "p50": 273.5,
+     "p90": 280.1
+    }
+   },
+   "sowing_optimal_end": {
+    "baseline_date": "10-20",
+    "requirement": 401.9,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 289.3,
+     "p50": 293.0,
+     "p90": 297.8
+    }
+   },
+   "sowing_latest": {
+    "baseline_date": "11-05",
+    "requirement": 207.5,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 306.0,
+     "p50": 309.0,
+     "p90": 318.9
+    }
+   },
+   "harvest_start": {
+    "baseline_date": "06-25",
+    "requirement": 1803.9,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 174.0,
+     "p50": 177.0,
+     "p90": 180.0
+    }
+   },
+   "harvest_end": {
+    "baseline_date": "07-15",
+    "requirement": 2308.1,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 194.0,
+     "p50": 197.0,
+     "p90": 200.0
+    }
+   }
+  },
+  "winter_barley": {
+   "method": "winter_cereal_thermal_time",
+   "sowing_start": {
+    "baseline_date": "09-25",
+    "requirement": 736.8,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 265.0,
+     "p50": 267.5,
+     "p90": 274.1
+    }
+   },
+   "sowing_optimal_end": {
+    "baseline_date": "10-10",
+    "requirement": 530.7,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 278.0,
+     "p50": 283.0,
+     "p90": 288.5
+    }
+   },
+   "sowing_latest": {
+    "baseline_date": "10-20",
+    "requirement": 401.9,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 289.3,
+     "p50": 293.0,
+     "p90": 297.8
+    }
+   },
+   "harvest_start": {
+    "baseline_date": "06-10",
+    "requirement": 1447.4,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 159.0,
+     "p50": 162.0,
+     "p90": 164.0
+    }
+   },
+   "harvest_end": {
+    "baseline_date": "06-30",
+    "requirement": 1934.1,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 180.0,
+     "p50": 182.0,
+     "p90": 185.0
+    }
+   }
+  },
+  "triticale": {
+   "method": "winter_cereal_thermal_time",
+   "sowing_start": {
+    "baseline_date": "09-25",
+    "requirement": 736.8,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 265.0,
+     "p50": 267.5,
+     "p90": 274.1
+    }
+   },
+   "sowing_optimal_end": {
+    "baseline_date": "10-15",
+    "requirement": 464.5,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 283.3,
+     "p50": 288.0,
+     "p90": 292.8
+    }
+   },
+   "sowing_latest": {
+    "baseline_date": "10-25",
+    "requirement": 332.6,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 295.0,
+     "p50": 298.0,
+     "p90": 304.2
+    }
+   },
+   "harvest_start": {
+    "baseline_date": "07-01",
+    "requirement": 1958.1,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 181.0,
+     "p50": 183.0,
+     "p90": 186.0
+    }
+   },
+   "harvest_end": {
+    "baseline_date": "07-25",
+    "requirement": 2555.2,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 204.0,
+     "p50": 207.0,
+     "p90": 210.7
+    }
+   }
+  },
+  "winter_rye": {
+   "method": "winter_cereal_thermal_time",
+   "sowing_start": {
+    "baseline_date": "09-20",
+    "requirement": 825.7,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 259.3,
+     "p50": 262.5,
+     "p90": 268.4
+    }
+   },
+   "sowing_optimal_end": {
+    "baseline_date": "10-10",
+    "requirement": 530.7,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 278.0,
+     "p50": 283.0,
+     "p90": 288.5
+    }
+   },
+   "sowing_latest": {
+    "baseline_date": "10-20",
+    "requirement": 401.9,
+    "unit": "°C·day above 0 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 289.3,
+     "p50": 293.0,
+     "p90": 297.8
+    }
+   },
+   "harvest_start": {
+    "baseline_date": "06-25",
+    "requirement": 1803.9,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 174.0,
+     "p50": 177.0,
+     "p90": 180.0
+    }
+   },
+   "harvest_end": {
+    "baseline_date": "07-20",
+    "requirement": 2431.2,
+    "unit": "°C·day above 0 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 199.0,
+     "p50": 202.0,
+     "p90": 205.0
+    }
+   }
+  }
+ }
+}

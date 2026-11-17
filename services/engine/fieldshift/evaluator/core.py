@@ -273,14 +273,34 @@ def _calendar_entry(step: schedule.Step, crop: dict, cls: str | None, previous: 
     if previous is not None and cls is not None:
         prev_name = crops[previous]["name"].lower() if previous in crops else previous
         reason += f"; {cls} succession after {prev_name}"
+    source_ids = ["ro-agronomy"]
+    adapted = crop.get("regional_calendar")
+    if adapted:
+        sow, harvest = adapted["shift_days"].get("sowing_start", 0), adapted["shift_days"].get("harvest_start", 0)
+        if adapted.get("not_computed"):
+            reason += "; the calendar could not be adapted to this location's climate, so the provisional southern dates are shown"
+        elif sow or harvest:
+            reason += (
+                f"; dates adapted to this location's climate by thermal time (sowing {_days(sow)}, "
+                f"harvest {_days(harvest)}, relative to the provisional southern calendar)"
+            )
+        else:
+            reason += "; this location's climate matches the provisional southern calendar"
+        source_ids.append("croppilot-thermal-calendar")
     return {
         "crop_id": step.crop_id,
         "crop_name": crop["name"],
         "sowing_window": {"start": step.sow_start.isoformat(), "end": step.sow_end.isoformat()},
         "harvest_window": {"start": step.harvest_start.isoformat(), "end": step.harvest_end.isoformat()},
-        "source_ids": ["ro-agronomy"],
+        "source_ids": source_ids,
         "reason": reason + ".",
     }
+
+
+def _days(shift: int) -> str:
+    if shift == 0:
+        return "unchanged"
+    return f"{abs(shift)} day{'s' if abs(shift) != 1 else ''} {'later' if shift > 0 else 'earlier'}"
 
 
 def _unknown(rotation, reason: str, sources: list[dict], gaps: list[str] | None = None) -> dict:

@@ -72,7 +72,7 @@ it is internal and renaming it would touch every import.
 | Web UI (`apps/web/src/components`, `src/app/page.tsx`) | Full-screen map, location search, point selection, planner form, results panel, charts, Survival Mode, money inputs, AI summary button, print sheet. No agronomic formulas live in UI components. |
 | Web API (`apps/web/src/app/api`, `src/lib/server`) | Request validation against the shared contract, engine HTTP call with timeout and cancellation, result validation (schema + semantic rules), geocoding proxy, optional public-data cache, optional OpenAI summary, structured logs. |
 | `data_service` | `build_environment(request) -> dict`: daily weather with sources and gaps, soil and terrain samples, climate context, quality counters, land-cover screening. |
-| `evaluator` | `load_rules(location) -> dict` and `evaluate(rotation, request, environment, rules) -> dict`: calendars, succession rules, historical replay, criterion scores independent of farmer weights; also the per-plan money estimate and a descriptive agroclimatic profile of the point (`agroclimate_profile`, not yet read by any rule). |
+| `evaluator` | `load_rules(location) -> dict` and `evaluate(rotation, request, environment, rules) -> dict`: calendars, succession rules, historical replay, criterion scores independent of farmer weights; also the per-plan money estimate, an agroclimatic profile of the point (`agroclimate_profile`) and location-aware calendars for implemented crop groups (`apply_regional_calendars`). |
 | `recommender` | `recommend_rotations(request, environment, rules, evaluate) -> list[plan]`: applies priorities, searches and selects up to three distinct plans, compares scenarios, writes explanations. |
 | `pipeline` | Wires the modules, enforces "computed never falls back to demo", validates the result. |
 | `packages/contracts` | Zod schema (`src/index.ts`), `validateResultSemantics`, generated JSON Schemas consumed by Python, fictional examples. |
@@ -144,7 +144,8 @@ variables always win over `.env` values. Do not create per-app environment files
 3. The engine validates against the JSON Schema, checks the point against Romania
    (422 outside), builds the environment (POWER, SoilGrids and SRTM in parallel under
    `DATA_DEADLINE_S`), attaches the agroclimatic profile to the environment (internal; a
-   failure degrades to "unclassified"), loads rules, runs the recommender, adds the money
+   failure degrades to "unclassified"), loads rules, adapts the calendars of implemented crop
+   groups to the location, runs the recommender, adds the money
    estimate and
    validates the result.
 4. Next.js re-validates the result (schema, semantics, matching `request_id` and location,

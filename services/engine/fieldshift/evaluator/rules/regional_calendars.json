@@ -1,0 +1,77 @@
+{
+  "version": "2026-11-17.m3-winter-cereals",
+  "purpose": "Location-aware sowing and harvest windows derived from the agroclimatic profile. Implemented crop groups replace the provisional thermal-band month shifts; other crops keep their current calendars until their group is implemented (docs/agriculture.md, 'Regional calendars').",
+  "basis_vocabulary": {
+    "established_threshold": "Value reported by an official or primary source for the stated purpose.",
+    "model_assumption": "CropPilot modelling choice. Reasonable, documented, not validated."
+  },
+  "baseline": {
+    "rules_file": "ro_south.json",
+    "status": "provisional",
+    "note": "The southern-plains calendars in ro_south.json are expert estimates pending agronomist review. They are used as the starting point, not as validated references: every regional calendar inherits their uncertainty."
+  },
+  "groups": {
+    "winter_cereals": {
+      "status": "implemented",
+      "crops": ["winter_wheat", "winter_barley", "triticale", "winter_rye"],
+      "method": "winter_cereal_thermal_time"
+    },
+    "winter_rapeseed": { "status": "not_implemented", "crops": ["winter_rapeseed"] },
+    "warm_season_spring": {
+      "status": "not_implemented",
+      "crops": ["maize", "sunflower", "soybean", "sorghum", "dry_beans"]
+    },
+    "cool_season_spring": {
+      "status": "not_implemented",
+      "crops": ["pea", "oats", "spring_barley", "sugar_beet", "potato"]
+    }
+  },
+  "methods": {
+    "winter_cereal_thermal_time": {
+      "base_temperature_c": {
+        "value": 0.0,
+        "basis": "model_assumption",
+        "source_ids": ["porter-gawith-1999"],
+        "note": "Thermal time for wheat development is commonly accumulated above about 0 °C (Porter and Gawith 1999 review of cardinal temperatures, seen through papers citing it). The same base is assumed for winter barley, triticale and winter rye."
+      },
+      "harvest": {
+        "anchor": "thermal_time_from_1_january",
+        "basis": "model_assumption",
+        "note": "Each baseline harvest date (start, end) is converted to the thermal time accumulated from 1 January in the baseline climate (median over the southern grid cells). The local date is when the point reaches the same thermal time in its median year. Cooler points therefore harvest later; the provisional thermal bands moved winter-crop harvests earlier."
+      },
+      "sowing": {
+        "anchor": "thermal_time_remaining_before_dormancy",
+        "dormancy_indicator": "autumn_t5_doy",
+        "basis": "model_assumption",
+        "source_ids": ["kanapickas-2024"],
+        "note": "Each baseline sowing date (start, optimal end, latest) is converted to the thermal time left between that date and the end of autumn growth (last day the 5-day mean temperature is at or above 5 °C). The local date leaves the same autumn thermal time. Field studies show autumn establishment of winter wheat depends on thermal time before dormancy (Kanapickas et al. 2024, Lithuania); no Romanian thermal-time sowing rule was found."
+      },
+      "clamp_to_baseline": {
+        "percentiles": [10, 90],
+        "basis": "model_assumption",
+        "note": "A date is shifted only by the days it lies outside the 10th–90th percentile range of the same date across the southern grid cells. Inside that range the provisional southern date is kept, so southern calendars are unchanged and there is no jump at the range edge."
+      },
+      "maturity_before_autumn_frost": {
+        "min_share_of_years": 0.5,
+        "basis": "model_assumption",
+        "note": "A crop is climatically unsuitable when the thermal time of its latest baseline harvest date is reached before the first autumn frost (≤ 0 °C) in fewer than half of the usable years. It stays in the catalog and is reported with this reason."
+      }
+    }
+  },
+  "sources": [
+    {
+      "id": "croppilot-thermal-calendar",
+      "title": "CropPilot thermal-time adjustment of the provisional southern calendars to the field's climate (model assumption, not validated)"
+    },
+    {
+      "id": "porter-gawith-1999",
+      "title": "Porter, J. R. and Gawith, M. (1999). Temperatures and the growth and development of wheat: a review. European Journal of Agronomy 10:23–36",
+      "url": "https://doi.org/10.1016/S1161-0301(98)00047-1"
+    },
+    {
+      "id": "kanapickas-2024",
+      "title": "Kanapickas et al. (2024). The effects of different sowing dates on the autumn development and yield of winter wheat in Central Lithuania. Atmosphere 15(6):738",
+      "url": "https://www.mdpi.com/2073-4433/15/6/738"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ from .data_service.land_cover import assess_land_cover
 from .demo import recommend_demo
 from .evaluator import climate_context, evaluate, load_rules
 from .evaluator.agroclimate import agroclimate_profile
+from .evaluator.regional_calendars import apply_regional_calendars
 from .evaluator.economics import add_economics
 from .evaluator.rules import load_provisional_romania_rules
 from .geography import validate_field_boundary, validate_location
@@ -96,6 +97,9 @@ def _recommend_mode(request: dict, request_id: str) -> dict:
     rules = load_rules(request["location"])
     if not rules.get("crops"):
         rules = load_provisional_romania_rules(request["location"], environment)
+    # Implemented crop groups get calendars adapted to the field's climate; the region (and
+    # so confidence) is unchanged.
+    rules = apply_regional_calendars(rules, environment, environment["agroclimate"])
     result = computed_result(request, request_id, environment, rules, evaluate)
     result["land_cover"] = land_cover
     if "assessment_crops" in request:

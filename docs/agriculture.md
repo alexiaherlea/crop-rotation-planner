@@ -135,7 +135,8 @@ months. These explanatory thresholds do not change ranking and are not damage pr
   and calendars are shifted (temperate: sensitive months +1; cool: spring sowing +1 month,
   autumn sowing −1 month, sensitive months +1). These bands are project estimates, not official
   zoning. Such rules carry `region.provisional: true`; the recommender caps confidence at
-  "low" and adds a local check.
+  "low" and adds a local check. The band shifts now apply only to crops whose group has no
+  regional calendar yet; winter cereals use the regional calendars below.
 - Points outside Romania are rejected (422). Elevations above 800 m are disclosed.
 
 **15 crops:** winter wheat, winter barley, winter rapeseed, maize, sunflower, soybean, pea,
@@ -157,12 +158,12 @@ overwinter cereal cover, overwinter rye, short summer cover).
   beans, sugar beet, spring barley, triticale, winter rye, potato); winter-wheat proxies for
   triticale and rye; cover-crop suggestions and timing.
 
-### Agroclimatic profile (descriptive; not yet used by any rule)
+### Agroclimatic profile
 
 Code: `evaluator/agroclimate.py`, parameters `evaluator/rules/agroclimate.json`. The pipeline
-attaches `environment["agroclimate"]` to every computed request. Nothing reads it yet, so it
-changes no calendar, score, ranking, confidence, money estimate or API field. It is the input
-for replacing the lat/lon boxes and thermal-band shifts above with climate-based rules.
+attaches `environment["agroclimate"]` to every computed request. Only the regional calendars
+read it (its elevation offsets and status); it is not part of the API result and does not
+change confidence.
 
 - **Indicators**, per usable calendar year (≥ 98 % of days observed; ≥ 10 years or the point
   is `unclassified`), summarised as median / 20th / 80th percentile: days and thermal sum
@@ -199,6 +200,56 @@ Sărat sits inside the Bărăgan box yet is cooler than the baseline. With FAO-5
 Bărăgan, Adamclisi and Danube Delta cells are semi-arid (P/ET₀ < 0.5). These are software
 and consistency checks, not validation against independent agronomic evidence.
 
+### Regional calendars
+
+Code: `evaluator/regional_calendars.py`, parameters `evaluator/rules/regional_calendars.json`,
+thermal-time baseline `evaluator/rules/regional_calendar_baseline_ro.json` (built offline from
+the 24 southern grid cells). Applied by the pipeline after the rules are loaded. Crop groups:
+winter cereals (implemented); winter rapeseed; warm-season spring crops (maize, sunflower,
+soybean, sorghum, dry beans); cool-season spring crops (pea, oats, spring barley, sugar beet,
+potato). Crops of groups not yet implemented keep their previous calendars (southern dates in
+the rule boxes, thermal-band shifts elsewhere).
+
+**Winter cereals** (winter wheat, winter barley, triticale, winter rye). All of it is a model
+assumption on top of the provisional southern calendars, not a sourced regional calendar:
+
+- Harvest dates: the thermal time above 0 °C from 1 January that the southern cells have
+  accumulated by each southern harvest date; the field's date is when it reaches the same
+  amount in its median year (at the lapse-rate-corrected field elevation). The 0 °C base is an
+  assumption: it matches the cardinal temperatures reported for wheat development (Porter and
+  Gawith 1999, read through citing papers) and is applied unverified to the other three cereals.
+- Sowing dates: the thermal time above 0 °C left between each southern sowing date and the end
+  of autumn growth (5-day mean last ≥ 5 °C); the field's date leaves the same amount. The
+  principle that autumn establishment depends on thermal time before dormancy is documented
+  (Kanapickas et al. 2024, Lithuania); no Romanian thermal-time sowing rule was found.
+- A date moves only by the days it lies outside the 10th–90th percentile range of the same
+  date across the southern cells: southern-plain calendars stay unchanged, and dates change
+  continuously with climate, not at the rule-box edges. A cooler point therefore lands a few
+  days (about half the range) before the median thermal time. The lapse-rate range is
+  reported as a shift range.
+- A cereal is climatically unsuitable when its latest harvest thermal time is reached before
+  the first frost after harvest (first frost on or after 1 July of the harvest year; autumn and
+  winter frosts during the normal cycle do not count) in fewer than half of the years (the
+  50 % share is an assumption), or when a sowing or harvest date cannot be placed in more than
+  a third of the years. Every plan with it is infeasible, the crop screen marks it "not
+  recommended" with the reason, and its calendar stays the southern one. It stays in the
+  catalog.
+- Unclassified locations (too little weather) use the southern calendars unchanged; a missing
+  field elevation uses the grid-cell temperature. Both are disclosed as data gaps. The region
+  and its provisional flag are unchanged, so confidence is unchanged.
+
+Effect on the 17 test locations: southern and western plain points unchanged; winter wheat
+in Transylvania and northern Moldavia sown about a week earlier and harvested 8–15 days later
+(Cluj 6–28 July); Brașov harvested 14 July – 6 August instead of the cool band's 25 May –
+15 June; Vatra Dornei 31 July – 26 August. Later harvests move the existing heat hazard
+(which counts heat in the mid and late stages) and the longer season's water need into late
+July, which lowers winter-cereal climate and water scores in cooler regions. The FAO-56 stage
+fractions scaled over the adapted season keep the start of the late stage at a similar thermal
+time (≈ 1,460–1,560 °C·day from 1 January) in all regions. Known inconsistency: calendars use
+lapse-rate-corrected temperatures, while the replay (hazards, water balance) still uses the
+NASA POWER grid-cell temperatures; the gap is under 1 °C at most farmland test points but
+3.1 °C at Brașov.
+
 ---
 
 ## 3. Evaluator
@@ -207,7 +258,8 @@ Code: `services/engine/fieldshift/evaluator/`. `load_rules(location)` returns zo
 (or no crops outside covered zones); `evaluate(rotation, request, environment, rules)` never
 reads `priorities`.
 
-1. **Calendar.** Each crop is placed in the first regional sowing window still open after
+1. **Calendar.** Each crop is placed in the first regional sowing window (adapted to the
+   location for implemented crop groups, see §2) still open after
    the field is free (`available_from` for the first crop, then harvest + 7 days), using the
    optimal window or the late window with a warning. Autumn crops cross the year.
 2. **Rules.** Successor matrix (good / ok / poor / forbidden, with reasons such as white

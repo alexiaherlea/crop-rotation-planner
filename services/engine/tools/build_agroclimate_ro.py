@@ -4,6 +4,7 @@ Run by hand, rarely, and commit the outputs. Calculations and tests never downlo
 
     cd services/engine
     .venv/Scripts/python tools/build_agroclimate_ro.py baseline --raw-dir <scratch dir>
+    .venv/Scripts/python tools/build_agroclimate_ro.py calendars --raw-dir <scratch dir>
     .venv/Scripts/python tools/build_agroclimate_ro.py fixtures --raw-dir <scratch dir>
 
 `baseline` downloads NASA POWER daily data for every POWER grid cell (0.5° × 0.625°) whose
@@ -13,6 +14,11 @@ engine's own code and writes `fieldshift/evaluator/rules/agroclimate_baseline_ro
 per-cell medians and the 10th / 50th / 90th percentile across cells. The envelope describes
 the climate where the provisional southern calendars are applied unshifted today. It is
 not a validation of those calendars.
+
+`calendars` uses the same cells to convert every provisional southern sowing and harvest date
+of the implemented crop groups (`regional_calendars.json`) into the thermal time it
+represents, and writes `fieldshift/evaluator/rules/regional_calendar_baseline_ro.json`.
+Rerun it whenever `ro_south.json` calendars or the implemented groups change.
 
 `fixtures` downloads NASA POWER daily data and the SRTM point elevation for a fixed list of
 representative Romanian locations and writes `tests/fixtures/agroclimate_points.json.gz`
@@ -29,6 +35,7 @@ import argparse
 import gzip
 import json
 import math
+import statistics
 import sys
 import time
 from datetime import datetime, timezone
@@ -40,11 +47,12 @@ sys.path.insert(0, str(ENGINE))
 from fieldshift.data_service import terrain  # noqa: E402
 from fieldshift.data_service.daily import clean_daily  # noqa: E402
 from fieldshift.data_service.power import fetch_power  # noqa: E402
-from fieldshift.evaluator import agroclimate  # noqa: E402
+from fieldshift.evaluator import agroclimate, regional_calendars  # noqa: E402
 from fieldshift.geography import _point_in_romania  # noqa: E402
 
 RULES = ENGINE / "fieldshift" / "evaluator" / "rules"
 BASELINE_OUT = RULES / "agroclimate_baseline_ro.json"
+CALENDAR_OUT = RULES / "regional_calendar_baseline_ro.json"
 FIXTURE_OUT = ENGINE / "tests" / "fixtures" / "agroclimate_points.json.gz"
 START_YEAR, END_YEAR = 2005, 2025  # same period as the existing Bărăgan fixture
 LAT_STEP, LON_STEP = 0.5, 0.625  # MERRA-2 grid used by NASA POWER meteorology
@@ -166,6 +174,66 @@ def build_baseline(raw_dir: Path) -> None:
     print(f"wrote {BASELINE_OUT}")
 
 
+def build_calendar_baseline(raw_dir: Path) -> None:
+    """Thermal time that each provisional southern calendar date represents, per crop.
+
+    For every implemented crop and each baseline date (sowing start, optimal end, latest;
+    harvest start, end): the thermal time it represents in each southern cell (median over
+    years), its median across cells (`requirement`), and the 10th–90th percentile range of
+    the dates on which the cells reach that requirement (`envelope`).
+    """
+    config = regional_calendars.load_config()
+    method = config["methods"]["winter_cereal_thermal_time"]
+    base_c = method["base_temperature_c"]["value"]
+    south = {c["id"]: c for c in json.loads((RULES / "ro_south.json").read_text(encoding="utf-8"))["crops"]}
+    climates = []
+    for cell in _cells():
+        power = _power(cell["latitude"], cell["longitude"], raw_dir)
+        series = agroclimate.parse_series(_environment(power, cell["latitude"]), cell["latitude"])
+        years, _ = agroclimate.usable_years(series)
+        climates.append(regional_calendars.Climate(series, years, 0.0, base_c))
+    crops = {}
+    for crop_id, crop_method in regional_calendars.implemented_crops(config).items():
+        crop = south[crop_id]
+        anchors = {}
+        for kind, key, month_day in regional_calendars._anchors(crop):
+            per_cell = [statistics.median(regional_calendars.requirements(c, month_day, kind)) for c in climates]
+            requirement = round(statistics.median(per_cell), 1)
+            dates = [
+                regional_calendars.median_date(regional_calendars.local_dates(c, requirement, kind))
+                for c in climates
+            ]
+            known = [d for d in dates if d is not None]
+            anchors[f"{kind}_{key}"] = {
+                "baseline_date": month_day,
+                "requirement": requirement,
+                "unit": "°C·day above 0 °C " + ("from 1 January" if kind == "harvest" else "left before autumn dormancy"),
+                "cells_reaching": len(known),
+                "envelope": {
+                    "p10": round(agroclimate.quantile(known, 0.1), 1),
+                    "p50": round(agroclimate.quantile(known, 0.5), 1),
+                    "p90": round(agroclimate.quantile(known, 0.9), 1),
+                },
+            }
+        crops[crop_id] = {"method": crop_method, **anchors}
+    output = {
+        "description": (
+            "Thermal time represented by each provisional southern calendar date, from the same NASA POWER "
+            "cells as agroclimate_baseline_ro.json. Requirements are medians across cells; envelopes are the "
+            "10th–90th percentile range (day of year) of the dates on which the cells reach them. Derived from "
+            "unvalidated calendars: a modelling device, not an agronomic requirement."
+        ),
+        "generated_by": "services/engine/tools/build_agroclimate_ro.py calendars",
+        "generated_at": datetime.now(timezone.utc).date().isoformat(),
+        "config_version": config["version"],
+        "base_temperature_c": base_c,
+        "source": {"id": "nasa-power", "period": {"start_year": START_YEAR, "end_year": END_YEAR}, "cells": len(climates)},
+        "crops": crops,
+    }
+    CALENDAR_OUT.write_text(json.dumps(output, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {CALENDAR_OUT}")
+
+
 def _round(values: list, digits: int = 2) -> list:
     return [None if v is None or not math.isfinite(v) else round(v, digits) for v in values]
 
@@ -221,12 +289,14 @@ def build_fixtures(raw_dir: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("target", choices=["baseline", "fixtures"])
+    parser.add_argument("target", choices=["baseline", "calendars", "fixtures"])
     parser.add_argument("--raw-dir", type=Path, required=True, help="directory for raw provider answers")
     args = parser.parse_args()
     args.raw_dir.mkdir(parents=True, exist_ok=True)
     if args.target == "baseline":
         build_baseline(args.raw_dir)
+    elif args.target == "calendars":
+        build_calendar_baseline(args.raw_dir)
     else:
         build_fixtures(args.raw_dir)
     return 0
