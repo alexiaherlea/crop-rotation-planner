@@ -183,18 +183,23 @@ def build_calendar_baseline(raw_dir: Path) -> None:
     the dates on which the cells reach that requirement (`envelope`).
     """
     config = regional_calendars.load_config()
-    method = config["methods"]["winter_cereal_thermal_time"]
-    base_c = method["base_temperature_c"]["value"]
     south = {c["id"]: c for c in json.loads((RULES / "ro_south.json").read_text(encoding="utf-8"))["crops"]}
-    climates = []
+    targets = regional_calendars.implemented_crops(config)
+    bases = sorted({config["methods"][m]["base_temperature_c"]["value"] for m in targets.values()})
+    cells = []
     for cell in _cells():
         power = _power(cell["latitude"], cell["longitude"], raw_dir)
         series = agroclimate.parse_series(_environment(power, cell["latitude"]), cell["latitude"])
         years, _ = agroclimate.usable_years(series)
-        climates.append(regional_calendars.Climate(series, years, 0.0, base_c))
+        cells.append((series, years))
+    climates_by_base = {
+        base: [regional_calendars.Climate(series, years, 0.0, base) for series, years in cells] for base in bases
+    }
     crops = {}
-    for crop_id, crop_method in regional_calendars.implemented_crops(config).items():
+    for crop_id, crop_method in targets.items():
         crop = south[crop_id]
+        base_c = config["methods"][crop_method]["base_temperature_c"]["value"]
+        climates = climates_by_base[base_c]
         anchors = {}
         for kind, key, month_day in regional_calendars._anchors(crop):
             per_cell = [statistics.median(regional_calendars.requirements(c, month_day, kind)) for c in climates]
@@ -207,7 +212,8 @@ def build_calendar_baseline(raw_dir: Path) -> None:
             anchors[f"{kind}_{key}"] = {
                 "baseline_date": month_day,
                 "requirement": requirement,
-                "unit": "°C·day above 0 °C " + ("from 1 January" if kind == "harvest" else "left before autumn dormancy"),
+                "unit": f"°C·day above {base_c:g} °C "
+                + ("from 1 January" if kind == "harvest" else "left before autumn dormancy"),
                 "cells_reaching": len(known),
                 "envelope": {
                     "p10": round(agroclimate.quantile(known, 0.1), 1),
@@ -215,7 +221,7 @@ def build_calendar_baseline(raw_dir: Path) -> None:
                     "p90": round(agroclimate.quantile(known, 0.9), 1),
                 },
             }
-        crops[crop_id] = {"method": crop_method, **anchors}
+        crops[crop_id] = {"method": crop_method, "base_temperature_c": base_c, **anchors}
     output = {
         "description": (
             "Thermal time represented by each provisional southern calendar date, from the same NASA POWER "
@@ -226,8 +232,7 @@ def build_calendar_baseline(raw_dir: Path) -> None:
         "generated_by": "services/engine/tools/build_agroclimate_ro.py calendars",
         "generated_at": datetime.now(timezone.utc).date().isoformat(),
         "config_version": config["version"],
-        "base_temperature_c": base_c,
-        "source": {"id": "nasa-power", "period": {"start_year": START_YEAR, "end_year": END_YEAR}, "cells": len(climates)},
+        "source": {"id": "nasa-power", "period": {"start_year": START_YEAR, "end_year": END_YEAR}, "cells": len(cells)},
         "crops": crops,
     }
     CALENDAR_OUT.write_text(json.dumps(output, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

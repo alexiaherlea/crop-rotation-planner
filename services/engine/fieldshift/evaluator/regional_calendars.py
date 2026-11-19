@@ -5,14 +5,15 @@ derived from the field's own climate; every other crop keeps the calendar the en
 before (southern dates inside the southern rule boxes, provisional thermal-band shifts
 elsewhere) until its group is implemented.
 
-Winter cereals (winter wheat, winter barley, triticale, winter rye):
+Autumn-sown crops — winter cereals (winter wheat, winter barley, triticale, winter rye;
+base 0 °C) and winter rapeseed (base 3 °C) — use the same construction:
 
 * Start from the provisional southern calendar in `ro_south.json` (unvalidated baseline).
-* Harvest dates: thermal time above 0 °C from 1 January that the baseline climate has
-  accumulated by each baseline harvest date; the field's date is when it reaches the same
-  thermal time in its median year.
-* Sowing dates: thermal time above 0 °C left between each baseline sowing date and the end
-  of autumn growth (5-day mean last ≥ 5 °C); the field's date leaves the same amount.
+* Harvest dates: thermal time above the crop's base from 1 January that the baseline
+  climate has accumulated by each baseline harvest date; the field's date is when it reaches
+  the same thermal time in its median year.
+* Sowing dates: thermal time above the base left between each baseline sowing date and the
+  end of autumn growth (5-day mean last ≥ 5 °C); the field's date leaves the same amount.
 * Dates move only by the days they fall outside the 10th–90th percentile range of the
   same date across the southern grid cells, so the southern calendar is unchanged within
   that climate and changes continuously outside it.
@@ -45,6 +46,8 @@ SOURCE_ID = "croppilot-thermal-calendar"
 SOWING_KEYS = ("start", "optimal_end", "latest")
 HARVEST_KEYS = ("start", "end")
 REFERENCE_YEAR = 2001  # non-leap year for converting day-of-year to month-day
+# Autumn-sown methods: same construction, each with its own base temperature.
+WINTER_METHODS = ("winter_cereal_thermal_time", "winter_rapeseed_thermal_time")
 
 
 @lru_cache(maxsize=1)
@@ -177,16 +180,24 @@ def _anchors(crop: dict) -> list[tuple[str, str, str]]:
     ]
 
 
-def winter_cereal_calendar(
+def method_source_ids(config: dict, method: str) -> list[str]:
+    """The model source plus every source a method's parameters cite."""
+    cited = [i for section in config["methods"][method].values() for i in section.get("source_ids", [])]
+    return list(dict.fromkeys([SOURCE_ID] + cited))
+
+
+def winter_crop_calendar(
     crop: dict,
     climates: dict[str, Climate],
     baseline: dict,
     config: dict,
+    method: str,
 ) -> dict:
-    """Adjusted calendar fields and evidence for one winter cereal at one point.
+    """Adjusted calendar fields and evidence for one autumn-sown crop at one point.
 
-    `climates` holds the point's thermal time at the central elevation offset and, when
-    the elevation is known, at both ends of the lapse-rate range ("low", "high").
+    `climates` holds the point's thermal time (above the method's base temperature) at the
+    central elevation offset and, when the elevation is known, at both ends of the lapse-rate
+    range ("low", "high").
     """
     entry = baseline["crops"][crop["id"]]
     sowing, harvest = dict(crop["sowing"]), dict(crop["harvest"])
@@ -226,7 +237,7 @@ def winter_cereal_calendar(
 
     # Season length. Only the frost after harvest counts: the first frost on or after 1 July
     # of the harvest year. Autumn and winter frosts during the normal cycle are not inputs.
-    rule = config["methods"]["winter_cereal_thermal_time"]["maturity_before_autumn_frost"]
+    rule = config["methods"][method]["maturity_before_autumn_frost"]
     climate = climates["central"]
     requirement = entry["harvest_end"]["requirement"]
     in_time = 0
@@ -257,7 +268,8 @@ def winter_cereal_calendar(
         "sowing": sowing,
         "harvest": harvest,
         "evidence": {
-            "method": "winter_cereal_thermal_time",
+            "method": method,
+            "base_temperature_c": config["methods"][method]["base_temperature_c"]["value"],
             "basis": "model_assumption",
             "baseline_status": "provisional",
             "baseline": {"sowing": dict(crop["sowing"]), "harvest": dict(crop["harvest"])},
@@ -265,7 +277,7 @@ def winter_cereal_calendar(
             "shift_range_days": ranges,
             "not_computed": missing,
             "maturity_before_autumn_frost_share": round(share, 3),
-            "source_ids": [SOURCE_ID, "porter-gawith-1999", "kanapickas-2024"],
+            "source_ids": method_source_ids(config, method),
         },
         "unsuitable": unsuitable,
     }
@@ -315,34 +327,42 @@ def apply_regional_calendars(rules: dict, environment: dict, profile: dict | Non
             "the provisional southern calendars are used unchanged."
         )
     else:
-        base_c = config["methods"]["winter_cereal_thermal_time"]["base_temperature_c"]["value"]
-        climates = _climates(environment, profile, base_c)
-        if climates is None or not climates["central"].years:
-            return rules
-        for crop_id, method in targets.items():
-            if crop_id not in by_id or method != "winter_cereal_thermal_time":
+        evidence = []
+        climates_by_base: dict[float, dict[str, Climate] | None] = {}
+        for method in dict.fromkeys(targets.values()):
+            if method not in WINTER_METHODS:
                 continue
-            crop = by_id[crop_id]
-            result = winter_cereal_calendar(south[crop_id], climates, baseline, config)
-            crop["sowing"], crop["harvest"] = result["sowing"], result["harvest"]
-            crop["regional_calendar"] = result["evidence"]
-            if result["unsuitable"]:
-                crop["climate_unsuitable"] = result["unsuitable"]
-        evidence = [by_id[c]["regional_calendar"] for c in targets if c in by_id and "regional_calendar" in by_id[c]]
+            method_crops = [c for c, m in targets.items() if m == method and c in by_id]
+            if not method_crops:
+                continue
+            base_c = config["methods"][method]["base_temperature_c"]["value"]
+            if base_c not in climates_by_base:
+                climates_by_base[base_c] = _climates(environment, profile, base_c)
+            climates = climates_by_base[base_c]
+            if climates is None or not climates["central"].years:
+                return rules
+            for crop_id in method_crops:
+                crop = by_id[crop_id]
+                result = winter_crop_calendar(south[crop_id], climates, baseline, config, method)
+                crop["sowing"], crop["harvest"] = result["sowing"], result["harvest"]
+                crop["regional_calendar"] = result["evidence"]
+                evidence.append(result["evidence"])
+                if result["unsuitable"]:
+                    crop["climate_unsuitable"] = result["unsuitable"]
+            names_text = ", ".join(sorted(by_id[c]["name"].lower() for c in method_crops))
+            moved_here = any(s for c in method_crops for s in by_id[c]["regional_calendar"]["shift_days"].values())
+            assumptions.append(
+                (
+                    f"Sowing and harvest windows for {names_text} are adapted to this location's climate by thermal "
+                    f"time (above {base_c:g} °C) relative to the provisional southern calendars"
+                    if moved_here
+                    else f"Sowing and harvest windows for {names_text} were compared with this location's climate by "
+                    f"thermal time (above {base_c:g} °C) and match the provisional southern calendars"
+                )
+                + "; a model assumption, not a validated regional calendar."
+            )
         moved = any(shift for e in evidence for shift in e["shift_days"].values())
         spread = any(high - low for e in evidence for low, high in e["shift_range_days"].values())
-        if moved:
-            assumptions.append(
-                f"Sowing and harvest windows for {group_text} are adapted to this location's climate by thermal "
-                "time (above 0 °C) relative to the provisional southern calendars; a model assumption, not a "
-                "validated regional calendar."
-            )
-        else:
-            assumptions.append(
-                f"Sowing and harvest windows for {group_text} were compared with this location's climate by thermal "
-                "time (above 0 °C) and match the provisional southern calendars; a model assumption, not a "
-                "validated regional calendar."
-            )
         if "point_elevation_unknown" in (profile.get("uncertainty") or []):
             gaps.append(
                 f"The field elevation is unknown: the {group_text} calendars use temperatures at the NASA POWER "

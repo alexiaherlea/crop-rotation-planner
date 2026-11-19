@@ -102,13 +102,17 @@ def test_configuration_covers_the_15_crops_once_and_states_each_basis():
     config = load_config()
     grouped = [c for group in config["groups"].values() for c in group["crops"]]
     assert sorted(grouped) == sorted(SOUTH) and len(grouped) == 15
-    assert implemented_crops(config) == {c: "winter_cereal_thermal_time" for c in WINTER_CEREALS}
-    method = config["methods"]["winter_cereal_thermal_time"]
+    # Groups implemented so far: winter cereals (group 1) and winter rapeseed (group 2).
+    assert implemented_crops(config) == {
+        **{c: "winter_cereal_thermal_time" for c in WINTER_CEREALS},
+        "winter_rapeseed": "winter_rapeseed_thermal_time",
+    }
     sources = {s["id"] for s in config["sources"]}
-    for name, section in method.items():
-        assert section["basis"] in config["basis_vocabulary"], name
-        assert section.get("note"), name
-        assert set(section.get("source_ids", [])) <= sources, name
+    for method_name, method in config["methods"].items():
+        for name, section in method.items():
+            assert section["basis"] in config["basis_vocabulary"], (method_name, name)
+            assert section.get("note"), (method_name, name)
+            assert set(section.get("source_ids", [])) <= sources, (method_name, name)
     assert config["baseline"]["status"] == "provisional"
 
 
@@ -219,7 +223,7 @@ def test_other_crop_groups_and_the_region_are_untouched():
         before, after = current_rules(key), adapted(key)
         assert after["region"] == before["region"]  # confidence inputs unchanged
         for old, new in zip(before["crops"], after["crops"]):
-            if old["id"] not in WINTER_CEREALS:
+            if old["id"] not in implemented_crops():
                 assert new == old, (key, old["id"])
         assert after["successor"] == before["successor"]
         assert after["settings"] == before["settings"]

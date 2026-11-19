@@ -197,7 +197,7 @@ rewrite `fieldshift/evaluator/rules/agroclimate_baseline_ro.json`,
 `tests/fixtures/agroclimate_points.json.gz`. The raw directory lets an interrupted run resume.
 Rerun `calendars` whenever the southern calendars or the implemented crop groups change. New
 outputs change the recorded expectations in `tests/test_agroclimate_regions.py` and
-`tests/test_regional_calendars.py`: review every changed value before updating them.
+`tests/test_regional_calendars*.py`: review every changed value before updating them.
 Method: `docs/agriculture.md` → Agroclimatic profile, Regional calendars.
 
 ## Troubleshooting

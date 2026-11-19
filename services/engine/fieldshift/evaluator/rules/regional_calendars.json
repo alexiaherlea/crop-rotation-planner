@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-17.m3-winter-cereals",
+  "version": "2026-11-19.m3-winter-rapeseed",
   "purpose": "Location-aware sowing and harvest windows derived from the agroclimatic profile. Implemented crop groups replace the provisional thermal-band month shifts; other crops keep their current calendars until their group is implemented (docs/agriculture.md, 'Regional calendars').",
   "basis_vocabulary": {
     "established_threshold": "Value reported by an official or primary source for the stated purpose.",
@@ -16,7 +16,11 @@
       "crops": ["winter_wheat", "winter_barley", "triticale", "winter_rye"],
       "method": "winter_cereal_thermal_time"
     },
-    "winter_rapeseed": { "status": "not_implemented", "crops": ["winter_rapeseed"] },
+    "winter_rapeseed": {
+      "status": "implemented",
+      "crops": ["winter_rapeseed"],
+      "method": "winter_rapeseed_thermal_time"
+    },
     "warm_season_spring": {
       "status": "not_implemented",
       "crops": ["maize", "sunflower", "soybean", "sorghum", "dry_beans"]
@@ -56,6 +60,36 @@
         "basis": "model_assumption",
         "note": "A crop is climatically unsuitable when the thermal time of its latest baseline harvest date is reached before the first autumn frost (≤ 0 °C) in fewer than half of the usable years. It stays in the catalog and is reported with this reason."
       }
+    },
+    "winter_rapeseed_thermal_time": {
+      "base_temperature_c": {
+        "value": 3.0,
+        "basis": "model_assumption",
+        "source_ids": ["junk-2024"],
+        "note": "Junk et al. (2024, Luxembourg) cite 3 °C as the optimal base temperature for winter oilseed rape emergence (after Marshall and Squire) and note that other phenology studies use 3 °C or 5 °C for all stages. 3 °C is applied to the whole season here; published values range from about 0 to 5 °C, so the choice is an assumption (sensitivity reported in development notes)."
+      },
+      "harvest": {
+        "anchor": "thermal_time_from_1_january",
+        "basis": "model_assumption",
+        "note": "Same construction as for winter cereals, with the rapeseed base temperature: each provisional southern harvest date becomes the thermal time accumulated from 1 January in the southern cells, and the field's date is when it reaches the same amount in its median year."
+      },
+      "sowing": {
+        "anchor": "thermal_time_remaining_before_dormancy",
+        "dormancy_indicator": "autumn_t5_doy",
+        "basis": "model_assumption",
+        "source_ids": ["kanapickas-2024", "junk-2024"],
+        "note": "Each provisional southern sowing date becomes the autumn thermal time left before growth stops (5-day mean last ≥ 5 °C); the field's date leaves the same amount. Winter rapeseed must form a rosette of several leaves before winter, which takes autumn thermal time; no Romanian thermal-time rule for rapeseed sowing was found, and the southern window itself is provisional."
+      },
+      "clamp_to_baseline": {
+        "percentiles": [10, 90],
+        "basis": "model_assumption",
+        "note": "As for winter cereals: a date moves only by the days it lies outside the 10th–90th percentile range of the same date across the southern grid cells."
+      },
+      "maturity_before_autumn_frost": {
+        "min_share_of_years": 0.5,
+        "basis": "model_assumption",
+        "note": "As for winter cereals: unsuitable when the latest baseline harvest thermal time is reached before the first frost after harvest in fewer than half of the usable years, or when a sowing or harvest date cannot be placed in more than a third of the years."
+      }
     }
   },
   "sources": [
@@ -72,6 +106,11 @@
       "id": "kanapickas-2024",
       "title": "Kanapickas et al. (2024). The effects of different sowing dates on the autumn development and yield of winter wheat in Central Lithuania. Atmosphere 15(6):738",
       "url": "https://www.mdpi.com/2073-4433/15/6/738"
+    },
+    {
+      "id": "junk-2024",
+      "title": "Junk, J., Torres, A., El Jaroudi, M. and Eickermann, M. (2024). Impact of climate change on the phenology of winter oilseed rape (Brassica napus L.). Agriculture 14(7):1049",
+      "url": "https://doi.org/10.3390/agriculture14071049"
     }
   ]
 }

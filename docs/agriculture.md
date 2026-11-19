@@ -136,7 +136,7 @@ months. These explanatory thresholds do not change ranking and are not damage pr
   autumn sowing −1 month, sensitive months +1). These bands are project estimates, not official
   zoning. Such rules carry `region.provisional: true`; the recommender caps confidence at
   "low" and adds a local check. The band shifts now apply only to crops whose group has no
-  regional calendar yet; winter cereals use the regional calendars below.
+  regional calendar yet; winter cereals and winter rapeseed use the regional calendars below.
 - Points outside Romania are rejected (422). Elevations above 800 m are disclosed.
 
 **15 crops:** winter wheat, winter barley, winter rapeseed, maize, sunflower, soybean, pea,
@@ -205,7 +205,7 @@ and consistency checks, not validation against independent agronomic evidence.
 Code: `evaluator/regional_calendars.py`, parameters `evaluator/rules/regional_calendars.json`,
 thermal-time baseline `evaluator/rules/regional_calendar_baseline_ro.json` (built offline from
 the 24 southern grid cells). Applied by the pipeline after the rules are loaded. Crop groups:
-winter cereals (implemented); winter rapeseed; warm-season spring crops (maize, sunflower,
+winter cereals (implemented); winter rapeseed (implemented); warm-season spring crops (maize, sunflower,
 soybean, sorghum, dry beans); cool-season spring crops (pea, oats, spring barley, sugar beet,
 potato). Crops of groups not yet implemented keep their previous calendars (southern dates in
 the rule boxes, thermal-band shifts elsewhere).
@@ -248,7 +248,22 @@ fractions scaled over the adapted season keep the start of the late stage at a s
 time (≈ 1,460–1,560 °C·day from 1 January) in all regions. Known inconsistency: calendars use
 lapse-rate-corrected temperatures, while the replay (hazards, water balance) still uses the
 NASA POWER grid-cell temperatures; the gap is under 1 °C at most farmland test points but
-3.1 °C at Brașov.
+3.1 °C at Brașov. The winter-cereal calendars have not been independently validated in any
+region.
+
+**Winter rapeseed.** Same construction and rules as the winter cereals (harvest and sowing
+anchors, 10th–90th percentile clamp, unsuitability, fallbacks), with a base temperature of
+3 °C, again an assumption: Junk et al. (2024) cite 3 °C as the optimal base for rapeseed
+emergence, and published phenology studies use roughly 0–5 °C. Using 0 °C or 5 °C instead
+moves the test locations' dates by at most 3 days. Effect: southern and western plain points
+unchanged; Transylvania and Moldavia sown 7–13 days earlier (Cluj optimal window 14 August –
+1 September) and harvested 4–12 days later; Brașov sown 12 August – 12 September and harvested
+9–27 July instead of the cool band's 25 July and 20 May; Vatra Dornei sown from 26 July and
+harvested 25 July – 15 August, so the crop occupies the field almost all year. Rapeseed after a
+winter cereal depends on both adapted calendars (at Vatra Dornei the wheat harvest ends after
+the rapeseed optimal window). The elevation inconsistency above applies equally: at Brașov the
+calendar assumes the warmer basin while winterkill and flowering frost are scored on the colder
+grid cell.
 
 ---
 

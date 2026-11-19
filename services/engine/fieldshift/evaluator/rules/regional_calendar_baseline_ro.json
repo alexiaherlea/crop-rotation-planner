@@ -1,9 +1,8 @@
 {
  "description": "Thermal time represented by each provisional southern calendar date, from the same NASA POWER cells as agroclimate_baseline_ro.json. Requirements are medians across cells; envelopes are the 10th–90th percentile range (day of year) of the dates on which the cells reach them. Derived from unvalidated calendars: a modelling device, not an agronomic requirement.",
  "generated_by": "services/engine/tools/build_agroclimate_ro.py calendars",
- "generated_at": "2026-11-17",
- "config_version": "2026-11-17.m3-winter-cereals",
- "base_temperature_c": 0.0,
+ "generated_at": "2026-11-19",
+ "config_version": "2026-11-19.m3-winter-rapeseed",
  "source": {
   "id": "nasa-power",
   "period": {
@@ -15,6 +14,7 @@
  "crops": {
   "winter_wheat": {
    "method": "winter_cereal_thermal_time",
+   "base_temperature_c": 0.0,
    "sowing_start": {
     "baseline_date": "10-01",
     "requirement": 637.9,
@@ -73,6 +73,7 @@
   },
   "winter_barley": {
    "method": "winter_cereal_thermal_time",
+   "base_temperature_c": 0.0,
    "sowing_start": {
     "baseline_date": "09-25",
     "requirement": 736.8,
@@ -131,6 +132,7 @@
   },
   "triticale": {
    "method": "winter_cereal_thermal_time",
+   "base_temperature_c": 0.0,
    "sowing_start": {
     "baseline_date": "09-25",
     "requirement": 736.8,
@@ -189,6 +191,7 @@
   },
   "winter_rye": {
    "method": "winter_cereal_thermal_time",
+   "base_temperature_c": 0.0,
    "sowing_start": {
     "baseline_date": "09-20",
     "requirement": 825.7,
@@ -242,6 +245,65 @@
      "p10": 199.0,
      "p50": 202.0,
      "p90": 205.0
+    }
+   }
+  },
+  "winter_rapeseed": {
+   "method": "winter_rapeseed_thermal_time",
+   "base_temperature_c": 3.0,
+   "sowing_start": {
+    "baseline_date": "08-25",
+    "requirement": 1089.5,
+    "unit": "°C·day above 3 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 235.0,
+     "p50": 237.5,
+     "p90": 240.4
+    }
+   },
+   "sowing_optimal_end": {
+    "baseline_date": "09-10",
+    "requirement": 773.5,
+    "unit": "°C·day above 3 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 250.0,
+     "p50": 252.5,
+     "p90": 256.4
+    }
+   },
+   "sowing_latest": {
+    "baseline_date": "09-20",
+    "requirement": 596.0,
+    "unit": "°C·day above 3 °C left before autumn dormancy",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 260.3,
+     "p50": 263.0,
+     "p90": 267.4
+    }
+   },
+   "harvest_start": {
+    "baseline_date": "06-20",
+    "requirement": 1279.2,
+    "unit": "°C·day above 3 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 168.3,
+     "p50": 172.0,
+     "p90": 175.0
+    }
+   },
+   "harvest_end": {
+    "baseline_date": "07-05",
+    "requirement": 1611.1,
+    "unit": "°C·day above 3 °C from 1 January",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 184.0,
+     "p50": 187.0,
+     "p90": 191.4
     }
    }
   }
