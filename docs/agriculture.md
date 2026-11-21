@@ -136,7 +136,8 @@ months. These explanatory thresholds do not change ranking and are not damage pr
   autumn sowing −1 month, sensitive months +1). These bands are project estimates, not official
   zoning. Such rules carry `region.provisional: true`; the recommender caps confidence at
   "low" and adds a local check. The band shifts now apply only to crops whose group has no
-  regional calendar yet; winter cereals and winter rapeseed use the regional calendars below.
+  regional calendar yet; winter cereals, winter rapeseed and the warm-season spring crops use
+  the regional calendars below.
 - Points outside Romania are rejected (422). Elevations above 800 m are disclosed.
 
 **15 crops:** winter wheat, winter barley, winter rapeseed, maize, sunflower, soybean, pea,
@@ -205,7 +206,7 @@ and consistency checks, not validation against independent agronomic evidence.
 Code: `evaluator/regional_calendars.py`, parameters `evaluator/rules/regional_calendars.json`,
 thermal-time baseline `evaluator/rules/regional_calendar_baseline_ro.json` (built offline from
 the 24 southern grid cells). Applied by the pipeline after the rules are loaded. Crop groups:
-winter cereals (implemented); winter rapeseed (implemented); warm-season spring crops (maize, sunflower,
+winter cereals (implemented); winter rapeseed (implemented); warm-season spring crops (implemented: maize, sunflower,
 soybean, sorghum, dry beans); cool-season spring crops (pea, oats, spring barley, sugar beet,
 potato). Crops of groups not yet implemented keep their previous calendars (southern dates in
 the rule boxes, thermal-band shifts elsewhere).
@@ -264,6 +265,55 @@ winter cereal depends on both adapted calendars (at Vatra Dornei the wheat harve
 the rapeseed optimal window). The elevation inconsistency above applies equally: at Brașov the
 calendar assumes the warmer basin while winterkill and flowering frost are scored on the colder
 grid cell.
+
+**Warm-season spring crops** (maize, sunflower, soybean, sorghum, dry beans). Different
+construction, crop-specific parameters, all model assumptions on the provisional southern
+calendars (`crop_parameters` in the rules file):
+
+| Crop | Base (°C) | Sowing trigger, 5-day mean air (°C) | Basis of the values |
+| --- | --- | --- | --- |
+| Maize | 10, daily mean capped at 30 | 10 | 10/30 corn degree-day method; Turda sowing trials (10 °C soil) |
+| Sunflower | 6 | 7 | Kiniry et al. 1992 (base); Dobrogea sowing study (7 °C soil) |
+| Soybean | 10 | 10 | Common choice, literature 2.5 °C upwards; extension rule of thumb |
+| Sorghum | 10 | 13 | Literature 7–13.5 °C; NSW DPI guidance (13 °C, via a search summary) |
+| Dry beans | 10 | 12 | Literature 8–15 °C; Scarisbrick et al. 1976 (12–13 °C soil, England) |
+
+- Sowing: the window moves by the days the crop's trigger date lies outside the southern
+  cells' range, and never earlier than the shift of the crop's last spring frost at its
+  existing seedling-frost threshold (maize −1, sunflower −4, soybean −1, sorghum +4, dry beans
+  −1 °C). Air temperature stands in for soil temperature.
+- Maturity (the start of the harvest window) follows thermal time from the middle of the
+  adapted optimal sowing window; the harvest window keeps its southern length. Late harvest
+  dates are not thermal-time anchors: above these bases thermal time barely accumulates in
+  October. Soybean maturity depends mainly on day length, so its estimate is the weakest.
+- Varieties: the southern calendar implies one variety. Where it would mature before the first
+  autumn frost in fewer than half of the years, maize uses the existing 1,400 °C·day maturity
+  check as its earliest hybrid. The other four have no stated minimum.
+- Suitability: unsuitable (plans infeasible, crop screen "not recommended") when the sowing
+  trigger is not reached before July in more than a third of the years; for maize, when even
+  the earliest hybrid matures before the frost in fewer than half of the years; for the other
+  four, only when the southern variety would not have matured before the frost in any past year.
+  Otherwise a short season gives a medium-severity warning. Without the field elevation,
+  unsuitability is shown as a warning, never an exclusion.
+- Maturity not established: for a warned crop, every rotation containing it reports climate and
+  productivity as unknown (plan and replayed seasons), because both assume a completed season;
+  water and soil stay. The recommender's existing rules then keep it from ranking on unknown
+  evidence (and from being recommended when less than half of the priority weight can be
+  scored), but a farmer can still get it as the preferred crop, and the crop screen shows it as
+  "uncertain". It is not excluded: INS county statistics show commercial soybean in several
+  Transylvanian and Moldavian counties where the southern variety would not mature in time.
+- When a date cannot be placed, the calendar the engine used before is kept (southern dates in
+  the boxes, thermal-band shifts elsewhere).
+
+Effect on the 17 test locations: southern and western plain points unchanged; Transylvanian
+maize sown 1–3 days later with the earliest hybrid assumed; Suceava maize and sunflower sown
+10–11 days later (late frosts); sunflower and dry beans mature 2–4 weeks later in Transylvania;
+soybean and sorghum keep their previous calendars with a warning in Transylvania; maize is
+unsuitable at Brașov and Vatra Dornei, soybean and sorghum at Brașov, sorghum at Suceava, and
+all five at Vatra Dornei. Warned crops (soybean and sorghum in Transylvania, sorghum at Iași and
+Râmnicu Vâlcea, soybean at Suceava, sunflower and dry beans at Brașov) no longer appear in
+default recommendations at the test locations; they remain available as a preferred crop with
+climate and productivity unknown. The elevation inconsistency above applies to these crops too.
 
 ---
 

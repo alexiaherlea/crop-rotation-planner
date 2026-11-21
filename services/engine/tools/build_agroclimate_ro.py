@@ -174,6 +174,68 @@ def build_baseline(raw_dir: Path) -> None:
     print(f"wrote {BASELINE_OUT}")
 
 
+def _warm_season_baseline(crop: dict, config: dict, climates_for, envelope) -> dict:
+    """Southern-cell references for one warm-season crop.
+
+    `sowing_trigger` and `late_frost`: the 10th–90th percentile range across cells of each
+    cell's median trigger date and median last-frost date. Harvest anchors: thermal time from
+    the middle of the southern optimal sowing window to each southern harvest date (median
+    across cells) and the range of the dates on which the cells reach it.
+    """
+    params = config["crop_parameters"][crop["id"]]
+    base_c, cap_c = regional_calendars.crop_thermal_parameters(config, crop["id"])
+    trigger_c = params["sowing_trigger_c"]["value"]
+    frost_c = crop["hazards"]["seedling_frost"]["tmin_c"]
+    climates = climates_for(base_c, cap_c)
+    triggers = [regional_calendars.median_date([c.trigger(y, trigger_c) for y in c.years]) for c in climates]
+    frosts = [float(statistics.median(c.last_frost(y, frost_c) for y in c.years)) for c in climates]
+    known_triggers = [t for t in triggers if t is not None]
+    start = regional_calendars.sowing_midpoint(crop)
+    entry = {
+        "method": regional_calendars.WARM_METHOD,
+        "base_temperature_c": base_c,
+        "upper_cutoff_c": cap_c,
+        "sowing_midpoint_doy": start,
+        "sowing_trigger": {
+            "threshold_c": trigger_c,
+            "unit": "day of year (5-day mean air temperature first ≥ threshold from 1 February)",
+            "cells_reaching": len(known_triggers),
+            "envelope": envelope(known_triggers),
+        },
+        "late_frost": {
+            "threshold_c": frost_c,
+            "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
+            "envelope": envelope(frosts),
+        },
+    }
+    # Only maturity (the harvest-window start) is anchored by thermal time: late harvest dates
+    # sit where thermal time above these bases barely accumulates, and reflect drying and
+    # logistics more than crop development. The window keeps its southern length.
+    entry["harvest_window_days"] = regional_calendars.doy_of(crop["harvest"]["end"]) - regional_calendars.doy_of(
+        crop["harvest"]["start"]
+    )
+    for key in ("start",):
+        month_day = crop["harvest"][key]
+        per_cell = [
+            statistics.median(c.between(y, start, regional_calendars.doy_of(month_day, y)) for y in c.years)
+            for c in climates
+        ]
+        requirement = round(statistics.median(per_cell), 1)
+        dates = [
+            regional_calendars.median_date([c.reached_from(y, start, requirement) for y in c.years]) for c in climates
+        ]
+        known = [d for d in dates if d is not None]
+        entry[f"harvest_{key}"] = {
+            "baseline_date": month_day,
+            "requirement": requirement,
+            "unit": f"°C·day above {base_c:g} °C" + (f" (daily mean capped at {cap_c:g} °C)" if cap_c else "")
+            + " from the middle of the optimal sowing window",
+            "cells_reaching": len(known),
+            "envelope": envelope(known),
+        }
+    return entry
+
+
 def build_calendar_baseline(raw_dir: Path) -> None:
     """Thermal time that each provisional southern calendar date represents, per crop.
 
@@ -185,21 +247,36 @@ def build_calendar_baseline(raw_dir: Path) -> None:
     config = regional_calendars.load_config()
     south = {c["id"]: c for c in json.loads((RULES / "ro_south.json").read_text(encoding="utf-8"))["crops"]}
     targets = regional_calendars.implemented_crops(config)
-    bases = sorted({config["methods"][m]["base_temperature_c"]["value"] for m in targets.values()})
     cells = []
     for cell in _cells():
         power = _power(cell["latitude"], cell["longitude"], raw_dir)
         series = agroclimate.parse_series(_environment(power, cell["latitude"]), cell["latitude"])
         years, _ = agroclimate.usable_years(series)
         cells.append((series, years))
-    climates_by_base = {
-        base: [regional_calendars.Climate(series, years, 0.0, base) for series, years in cells] for base in bases
-    }
+    climates_by_key: dict = {}
+
+    def climates_for(base_c: float, cap_c: float | None = None) -> list:
+        if (base_c, cap_c) not in climates_by_key:
+            climates_by_key[(base_c, cap_c)] = [
+                regional_calendars.Climate(series, years, 0.0, base_c, cap_c) for series, years in cells
+            ]
+        return climates_by_key[(base_c, cap_c)]
+
+    def envelope(values: list) -> dict:
+        return {
+            "p10": round(agroclimate.quantile(values, 0.1), 1),
+            "p50": round(agroclimate.quantile(values, 0.5), 1),
+            "p90": round(agroclimate.quantile(values, 0.9), 1),
+        }
+
     crops = {}
     for crop_id, crop_method in targets.items():
         crop = south[crop_id]
+        if crop_method == regional_calendars.WARM_METHOD:
+            crops[crop_id] = _warm_season_baseline(crop, config, climates_for, envelope)
+            continue
         base_c = config["methods"][crop_method]["base_temperature_c"]["value"]
-        climates = climates_by_base[base_c]
+        climates = climates_for(base_c)
         anchors = {}
         for kind, key, month_day in regional_calendars._anchors(crop):
             per_cell = [statistics.median(regional_calendars.requirements(c, month_day, kind)) for c in climates]
@@ -215,11 +292,7 @@ def build_calendar_baseline(raw_dir: Path) -> None:
                 "unit": f"°C·day above {base_c:g} °C "
                 + ("from 1 January" if kind == "harvest" else "left before autumn dormancy"),
                 "cells_reaching": len(known),
-                "envelope": {
-                    "p10": round(agroclimate.quantile(known, 0.1), 1),
-                    "p50": round(agroclimate.quantile(known, 0.5), 1),
-                    "p90": round(agroclimate.quantile(known, 0.9), 1),
-                },
+                "envelope": envelope(known),
             }
         crops[crop_id] = {"method": crop_method, "base_temperature_c": base_c, **anchors}
     output = {

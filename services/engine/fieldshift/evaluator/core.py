@@ -633,6 +633,29 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
                 f"Winterkill risk for {name} ignores snow cover, which protects winter crops; "
                 "check winter hardiness locally."
             )
+        # A crop whose maturity before the autumn frost the regional calendar could not
+        # establish (set in regional_calendars): climate (temperature fit and hazards by crop
+        # stage) and productivity both assume the crop completes its season in the window, so
+        # they are unknown for the whole rotation rather than scored on that window. Water and
+        # soil do not depend on maturity and stay.
+        unestablished = [c for c in dict.fromkeys(rotation) if crops[c].get("maturity_unestablished")]
+        if unestablished:
+            for cid in unestablished:
+                info = crops[cid]["maturity_unestablished"]
+                share, years = info["maturity_before_autumn_frost_share"], info["years"]
+                data_gaps.append(
+                    f"{crops[cid]['name']}: maturity before the first autumn frost is not established for this "
+                    f"location (about {round(share * years)} of {years} past years for the variety in the provisional "
+                    "southern calendar), so the climate and productivity scores, which assume the crop completes its "
+                    "season, are not computed for rotations that include it."
+                )
+            names = ", ".join(crops[c]["name"].lower() for c in unestablished)
+            text = f"Not computed: maturity of {names} before the autumn frost is not established for this location."
+            criteria["climate"] = _criterion(None, "assumed", text, [])
+            criteria["productivity"] = _criterion(None, "assumed", text, [])
+            for row in replay_rows:
+                row["scores"]["climate"] = None
+                row["scores"]["productivity"] = None
     else:
         for name in ("water", "climate", "productivity"):
             criteria[name] = _criterion(None, "assumed", "Not computed: not enough daily weather data.", [])

@@ -2,7 +2,7 @@
  "description": "Thermal time represented by each provisional southern calendar date, from the same NASA POWER cells as agroclimate_baseline_ro.json. Requirements are medians across cells; envelopes are the 10th–90th percentile range (day of year) of the dates on which the cells reach them. Derived from unvalidated calendars: a modelling device, not an agronomic requirement.",
  "generated_by": "services/engine/tools/build_agroclimate_ro.py calendars",
  "generated_at": "2026-11-19",
- "config_version": "2026-11-19.m3-winter-rapeseed",
+ "config_version": "2026-11-19.m3-warm-season-spring",
  "source": {
   "id": "nasa-power",
   "period": {
@@ -304,6 +304,191 @@
      "p10": 184.0,
      "p50": 187.0,
      "p90": 191.4
+    }
+   }
+  },
+  "maize": {
+   "method": "warm_season_thermal_time",
+   "base_temperature_c": 10.0,
+   "upper_cutoff_c": 30.0,
+   "sowing_midpoint_doy": 108,
+   "sowing_trigger": {
+    "threshold_c": 10.0,
+    "unit": "day of year (5-day mean air temperature first ≥ threshold from 1 February)",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 79.3,
+     "p50": 87.0,
+     "p90": 90.7
+    }
+   },
+   "late_frost": {
+    "threshold_c": -1,
+    "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
+    "envelope": {
+     "p10": 80.9,
+     "p50": 87.0,
+     "p90": 88.0
+    }
+   },
+   "harvest_window_days": 30,
+   "harvest_start": {
+    "baseline_date": "09-10",
+    "requirement": 1729.3,
+    "unit": "°C·day above 10 °C (daily mean capped at 30 °C) from the middle of the optimal sowing window",
+    "cells_reaching": 23,
+    "envelope": {
+     "p10": 247.0,
+     "p50": 254.0,
+     "p90": 258.8
+    }
+   }
+  },
+  "sunflower": {
+   "method": "warm_season_thermal_time",
+   "base_temperature_c": 6.0,
+   "upper_cutoff_c": null,
+   "sowing_midpoint_doy": 97,
+   "sowing_trigger": {
+    "threshold_c": 7.0,
+    "unit": "day of year (5-day mean air temperature first ≥ threshold from 1 February)",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 57.0,
+     "p50": 64.0,
+     "p90": 72.1
+    }
+   },
+   "late_frost": {
+    "threshold_c": -4,
+    "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
+    "envelope": {
+     "p10": 55.3,
+     "p50": 66.0,
+     "p90": 68.0
+    }
+   },
+   "harvest_window_days": 26,
+   "harvest_start": {
+    "baseline_date": "08-25",
+    "requirement": 2104.4,
+    "unit": "°C·day above 6 °C from the middle of the optimal sowing window",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 234.0,
+     "p50": 238.0,
+     "p90": 241.7
+    }
+   }
+  },
+  "soybean": {
+   "method": "warm_season_thermal_time",
+   "base_temperature_c": 10.0,
+   "upper_cutoff_c": null,
+   "sowing_midpoint_doy": 115,
+   "sowing_trigger": {
+    "threshold_c": 10.0,
+    "unit": "day of year (5-day mean air temperature first ≥ threshold from 1 February)",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 79.3,
+     "p50": 87.0,
+     "p90": 90.7
+    }
+   },
+   "late_frost": {
+    "threshold_c": -1,
+    "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
+    "envelope": {
+     "p10": 80.9,
+     "p50": 87.0,
+     "p90": 88.0
+    }
+   },
+   "harvest_window_days": 25,
+   "harvest_start": {
+    "baseline_date": "09-10",
+    "requirement": 1708.5,
+    "unit": "°C·day above 10 °C from the middle of the optimal sowing window",
+    "cells_reaching": 23,
+    "envelope": {
+     "p10": 246.2,
+     "p50": 254.0,
+     "p90": 259.0
+    }
+   }
+  },
+  "sorghum": {
+   "method": "warm_season_thermal_time",
+   "base_temperature_c": 10.0,
+   "upper_cutoff_c": null,
+   "sowing_midpoint_doy": 130,
+   "sowing_trigger": {
+    "threshold_c": 13.0,
+    "unit": "day of year (5-day mean air temperature first ≥ threshold from 1 February)",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 101.0,
+     "p50": 106.0,
+     "p90": 113.4
+    }
+   },
+   "late_frost": {
+    "threshold_c": 4,
+    "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
+    "envelope": {
+     "p10": 108.2,
+     "p50": 114.0,
+     "p90": 114.7
+    }
+   },
+   "harvest_window_days": 30,
+   "harvest_start": {
+    "baseline_date": "09-20",
+    "requirement": 1743.8,
+    "unit": "°C·day above 10 °C from the middle of the optimal sowing window",
+    "cells_reaching": 23,
+    "envelope": {
+     "p10": 255.4,
+     "p50": 263.0,
+     "p90": 268.8
+    }
+   }
+  },
+  "dry_beans": {
+   "method": "warm_season_thermal_time",
+   "base_temperature_c": 10.0,
+   "upper_cutoff_c": null,
+   "sowing_midpoint_doy": 130,
+   "sowing_trigger": {
+    "threshold_c": 12.0,
+    "unit": "day of year (5-day mean air temperature first ≥ threshold from 1 February)",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 92.9,
+     "p50": 100.0,
+     "p90": 107.4
+    }
+   },
+   "late_frost": {
+    "threshold_c": -1,
+    "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
+    "envelope": {
+     "p10": 80.9,
+     "p50": 87.0,
+     "p90": 88.0
+    }
+   },
+   "harvest_window_days": 31,
+   "harvest_start": {
+    "baseline_date": "08-20",
+    "requirement": 1356.5,
+    "unit": "°C·day above 10 °C from the middle of the optimal sowing window",
+    "cells_reaching": 24,
+    "envelope": {
+     "p10": 229.3,
+     "p50": 232.5,
+     "p90": 237.7
     }
    }
   }

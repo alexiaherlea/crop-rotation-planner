@@ -102,10 +102,11 @@ def test_configuration_covers_the_15_crops_once_and_states_each_basis():
     config = load_config()
     grouped = [c for group in config["groups"].values() for c in group["crops"]]
     assert sorted(grouped) == sorted(SOUTH) and len(grouped) == 15
-    # Groups implemented so far: winter cereals (group 1) and winter rapeseed (group 2).
+    # Groups implemented so far: winter cereals (1), winter rapeseed (2), warm-season spring crops (3).
     assert implemented_crops(config) == {
         **{c: "winter_cereal_thermal_time" for c in WINTER_CEREALS},
         "winter_rapeseed": "winter_rapeseed_thermal_time",
+        **{c: "warm_season_thermal_time" for c in ("maize", "sunflower", "soybean", "sorghum", "dry_beans")},
     }
     sources = {s["id"] for s in config["sources"]}
     for method_name, method in config["methods"].items():
@@ -237,7 +238,7 @@ def test_unclassified_location_falls_back_to_the_southern_calendar_not_the_band_
         assert crop(result, crop_id)["sowing"] == SOUTH[crop_id]["sowing"]
         assert "regional_calendar" not in crop(result, crop_id)
     assert any("Too little usable weather" in gap for gap in result["data_gaps"])
-    assert crop(result, "maize") == crop(rules, "maize")  # band shift kept for other groups
+    assert crop(result, "pea") == crop(rules, "pea")  # band shift kept for groups not yet implemented
 
 
 def test_missing_field_elevation_uses_the_grid_cell_and_says_so():
@@ -364,8 +365,8 @@ def test_calendar_entries_state_the_adaptation_and_cite_its_source():
     assert "harvest 11 days later" in entry["reason"]
     assert "croppilot-thermal-calendar" in entry["source_ids"]
     assert "croppilot-thermal-calendar" in {s["id"] for s in outcome["sources"]}
-    soybean = outcome["calendar"][1]
-    assert soybean["source_ids"] == ["ro-agronomy"]  # not in an implemented group
+    pea = outcome["calendar"][2]
+    assert pea["source_ids"] == ["ro-agronomy"]  # pea's group (cool-season spring crops) is not implemented
 
 
 def test_southern_recommendations_keep_plans_scores_windows_and_money():

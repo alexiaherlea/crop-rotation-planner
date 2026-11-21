@@ -48,6 +48,8 @@ HARVEST_KEYS = ("start", "end")
 REFERENCE_YEAR = 2001  # non-leap year for converting day-of-year to month-day
 # Autumn-sown methods: same construction, each with its own base temperature.
 WINTER_METHODS = ("winter_cereal_thermal_time", "winter_rapeseed_thermal_time")
+# Warm-season spring crops: spring-warming and late-frost sowing, thermal time from sowing.
+WARM_METHOD = "warm_season_thermal_time"
 
 
 @lru_cache(maxsize=1)
@@ -91,24 +93,80 @@ def month_day_of(doy: int) -> str:
 
 
 class Climate:
-    """Cumulative thermal time and autumn dormancy per usable year at one temperature offset."""
+    """Cumulative thermal time and autumn dormancy per usable year at one temperature offset.
 
-    def __init__(self, series: agroclimate.Series, years: list[int], offset_c: float, base_c: float):
+    Thermal time is Σ max(0, min(Tmean + offset, cap) − base); without `cap_c` there is no
+    upper cut-off.
+    """
+
+    def __init__(
+        self,
+        series: agroclimate.Series,
+        years: list[int],
+        offset_c: float,
+        base_c: float,
+        cap_c: float | None = None,
+        indicators: dict | None = None,
+    ):
+        self.series, self.offset = series, offset_c
         self.years = years
         self.cumulative: dict[int, list[float]] = {}
         self.dormancy: dict[int, int | None] = {}
         self.autumn_frost: dict[int, int | None] = {}
+        # Dormancy and autumn frost do not depend on the base temperature; `indicators` lets
+        # several Climates at the same offset share them (keyed by year).
+        indicators = {} if indicators is None else indicators
         for year in years:
             a = series.index(date(year, 1, 1))
             n = 366 if isleap(year) else 365
             total, cumulative = 0.0, []
             for value in series.tmean[a : a + n]:
-                total += max(0.0, value + offset_c - base_c)
+                temperature = value + offset_c
+                if cap_c is not None:
+                    temperature = min(temperature, cap_c)
+                total += max(0.0, temperature - base_c)
                 cumulative.append(total)
             self.cumulative[year] = cumulative
-            row = agroclimate.year_indicators(series, year, offset_c)
-            self.dormancy[year] = row["autumn_t5_doy"]
-            self.autumn_frost[year] = row["first_autumn_frost_doy"]
+            if year not in indicators:
+                row = agroclimate.year_indicators(series, year, offset_c)
+                indicators[year] = (row["autumn_t5_doy"], row["first_autumn_frost_doy"])
+            self.dormancy[year], self.autumn_frost[year] = indicators[year]
+
+    def _year(self, year: int, field: str) -> list[float]:
+        a = self.series.index(date(year, 1, 1))
+        n = 366 if isleap(year) else 365
+        return [value + self.offset for value in getattr(self.series, field)[a : a + n]]
+
+    def trigger(self, year: int, threshold_c: float) -> int | None:
+        """First day (from the agroclimate spring-search start to its end) whose trailing
+        running mean of daily mean temperature reaches `threshold_c`; None if never."""
+        settings = agroclimate.load_config()["indicator_settings"]
+        window = settings["running_mean_days"]["value"]
+        start = doy_of(settings["spring_search"]["start"], year)
+        end = doy_of(settings["spring_search"]["end"], year)
+        tmean = self._year(year, "tmean")
+        for doy in range(start, end + 1):
+            values = tmean[max(0, doy - window) : doy]
+            if sum(values) / len(values) >= threshold_c:
+                return doy
+        return None
+
+    def last_frost(self, year: int, threshold_c: float) -> int:
+        """Last day before 1 July with a minimum at or below `threshold_c` (0 if none)."""
+        tmin = self._year(year, "tmin")
+        july = doy_of("07-01", year)
+        found = [doy for doy in range(1, july) if tmin[doy - 1] <= threshold_c]
+        return found[-1] if found else 0
+
+    def between(self, year: int, start_doy: int, end_doy: int) -> float:
+        """Thermal time from the start of `start_doy` to the end of `end_doy`."""
+        before = self.at(year, start_doy - 1) if start_doy > 1 else 0.0
+        return self.at(year, end_doy) - before
+
+    def reached_from(self, year: int, start_doy: int, requirement: float) -> int | None:
+        """First day on which the thermal time counted from `start_doy` reaches `requirement`."""
+        before = self.at(year, start_doy - 1) if start_doy > 1 else 0.0
+        return self.reached(year, before + requirement)
 
     def at(self, year: int, doy: int) -> float:
         """Thermal time accumulated from 1 January to the end of day `doy`."""
@@ -283,16 +341,225 @@ def winter_crop_calendar(
     }
 
 
-def _climates(environment: dict, profile: dict, base_c: float) -> dict[str, Climate] | None:
-    latitude = (environment.get("location") or {}).get("latitude")
-    series = agroclimate.parse_series(environment, float(latitude) if latitude is not None else 45.0)
+def crop_thermal_parameters(config: dict, crop_id: str) -> tuple[float, float | None]:
+    """(base temperature, upper cut-off or None) for a warm-season crop."""
+    params = config["crop_parameters"][crop_id]
+    cap = params.get("upper_cutoff_c")
+    return params["base_temperature_c"]["value"], (cap["value"] if cap else None)
+
+
+def sowing_midpoint(crop: dict) -> int:
+    """Middle of the optimal sowing window (day of year in the reference year)."""
+    return round((doy_of(crop["sowing"]["start"]) + doy_of(crop["sowing"]["optimal_end"])) / 2)
+
+
+def _clamp_shift(value: float, edges: dict) -> int:
+    return int(round(value - min(max(value, edges["p10"]), edges["p90"])))
+
+
+def median_late(dates: list[int | None]) -> float | None:
+    """Median day of year where a year that never reaches the date counts as later than any
+    date; None when the median year does not reach it."""
+    if not dates:
+        return None
+    ordered = sorted(dates, key=lambda d: (d is None, d or 0))
+    n = len(ordered)
+    middle = ordered[(n - 1) // 2 : n // 2 + 1]
+    if any(d is None for d in middle):
+        return None
+    return float(statistics.median(middle))
+
+
+def minimum_maturity(crop: dict, base_c: float, cap_c: float | None) -> float | None:
+    """The crop's existing minimum maturity thermal time, if its rules state one with the same
+    base and cut-off (today only the maize `maturity` hazard: 1,400 °C·day above 10 °C, capped
+    at 30 °C). It stands for the earliest-maturing varieties; None when no such rule exists."""
+    spec = (crop.get("hazards") or {}).get("maturity")
+    if not spec or spec.get("gdd_base_c") != base_c or spec.get("gdd_cap_c") != cap_c:
+        return None
+    return float(spec["gdd_required"])
+
+
+def _maturity_share(climate: Climate, start: int, requirement: float) -> int:
+    """Years in which `requirement`, counted from `start`, is reached before the first
+    autumn frost (≤ 0 °C on or after 1 July)."""
+    in_time = 0
+    for year in climate.years:
+        reached = climate.reached_from(year, start, requirement)
+        frost = climate.autumn_frost[year]
+        if reached is not None and (frost is None or reached < frost):
+            in_time += 1
+    return in_time
+
+
+def _warm_season_shifts(
+    crop: dict, climate: Climate, entry: dict, trigger_c: float, frost_c: float, requirement: float
+) -> dict:
+    """Sowing and maturity shifts (days) of one warm-season crop in one climate variant."""
+    result = {"missing": [], "sow_shift": None, "harvest_shift": None, "warming": None, "late_frost": None}
+    trigger = median_date([climate.trigger(y, trigger_c) for y in climate.years])
+    if trigger is None:
+        result["missing"].append("sowing trigger")
+        return result
+    frost = float(statistics.median(climate.last_frost(y, frost_c) for y in climate.years))
+    warming = _clamp_shift(trigger, entry["sowing_trigger"]["envelope"])
+    late_frost = _clamp_shift(frost, entry["late_frost"]["envelope"])
+    sow_shift = max(warming, late_frost)
+    result.update({"sow_shift": sow_shift, "warming": warming, "late_frost": late_frost})
+    start = sowing_midpoint(crop) + sow_shift
+    reached = median_late([climate.reached_from(y, start, requirement) for y in climate.years])
+    if reached is None:
+        result["missing"].append("maturity")
+        return result
+    result["harvest_shift"] = _clamp_shift(reached, entry["harvest_start"]["envelope"])
+    return result
+
+
+def warm_season_calendar(
+    crop: dict, climates: dict[str, Climate], baseline: dict, config: dict, previous: dict | None = None
+) -> dict:
+    """Adjusted calendar fields and evidence for one warm-season spring crop at one point.
+
+    Maturity (the start of the harvest window) follows thermal time from the adapted sowing
+    midpoint; the harvest window keeps its southern length. The southern variety's maturity
+    requirement is used unless it would mature before the first autumn frost in fewer than
+    half of the years and the crop has a stated minimum (earliest-variety) requirement, which
+    is then used instead. A crop is unsuitable when it cannot be sown (spring never warm
+    enough) or, where a minimum exists, when even that cannot mature before the frost. Without
+    a minimum, a short season gives a warning, not an exclusion: earlier varieties than the
+    southern one may still fit, and no sourced value says by how much.
+    """
+    entry = baseline["crops"][crop["id"]]
+    params = config["crop_parameters"][crop["id"]]
+    trigger_c = params["sowing_trigger_c"]["value"]
+    frost_c = crop["hazards"]["seedling_frost"]["tmin_c"]
+    base_c, cap_c = crop_thermal_parameters(config, crop["id"])
+    rule = config["methods"][WARM_METHOD]["maturity_before_autumn_frost"]
+    south_requirement = entry["harvest_start"]["requirement"]
+    floor = minimum_maturity(crop, base_c, cap_c)
+    climate = climates["central"]
+    years = len(climate.years)
+
+    requirement, variety = south_requirement, "southern"
+    probe = _warm_season_shifts(crop, climate, entry, trigger_c, frost_c, south_requirement)
+    in_time = 0
+    if probe["sow_shift"] is not None:
+        in_time = _maturity_share(climate, sowing_midpoint(crop) + probe["sow_shift"], south_requirement)
+        if floor is not None and floor < south_requirement and in_time / years < rule["min_share_of_years"]:
+            requirement, variety = floor, "earliest"
+    central = _warm_season_shifts(crop, climate, entry, trigger_c, frost_c, requirement)
+    if central["sow_shift"] is not None and variety == "earliest":
+        in_time = _maturity_share(climate, sowing_midpoint(crop) + central["sow_shift"], requirement)
+    share = in_time / years if years else 0.0
+
+    missing = central["missing"]
+    sowing, harvest = dict(crop["sowing"]), dict(crop["harvest"])
+    shifts, ranges = {}, {}
+    if not missing:
+        for key in SOWING_KEYS:
+            shifts[f"sowing_{key}"] = central["sow_shift"]
+            sowing[key] = month_day_of(doy_of(crop["sowing"][key]) + central["sow_shift"])
+        for key in HARVEST_KEYS:  # the window keeps its southern length after maturity
+            shifts[f"harvest_{key}"] = central["harvest_shift"]
+            harvest[key] = month_day_of(doy_of(crop["harvest"][key]) + central["harvest_shift"])
+        variants = [
+            _warm_season_shifts(crop, climates[n], entry, trigger_c, frost_c, requirement)
+            for n in ("low", "high") if n in climates
+        ]
+        variants = [v for v in variants if not v["missing"]]
+        if variants:
+            sow = [v["sow_shift"] for v in variants] + [central["sow_shift"]]
+            har = [v["harvest_shift"] for v in variants] + [central["harvest_shift"]]
+            for key in SOWING_KEYS:
+                ranges[f"sowing_{key}"] = [min(sow), max(sow)]
+            for key in HARVEST_KEYS:
+                ranges[f"harvest_{key}"] = [min(har), max(har)]
+
+    unsuitable = warning = None
+    if "sowing trigger" in missing:
+        unsuitable = (
+            f"{crop['name']} is climatically unsuitable here: in more than a third of the past {years} years the "
+            f"spring does not warm to its sowing temperature ({trigger_c:g} °C, 5-day mean) before July "
+            "(thermal-time estimate)."
+        )
+    elif floor is not None and (missing or share < rule["min_share_of_years"]):
+        unsuitable = (
+            f"{crop['name']} is climatically unsuitable here: even an early-maturing variety would reach maturity "
+            f"before the first autumn frost in only {in_time} of {years} past years (thermal-time estimate)."
+        )
+    elif floor is None and in_time == 0:
+        # Without a stated minimum, exclude only when the southern variety would not have
+        # matured before the frost in any past year: an earlier variety would then need a far
+        # shorter season than anything this model can support.
+        unsuitable = (
+            f"{crop['name']} is climatically unsuitable here: the variety assumed by the provisional southern "
+            f"calendar would not have reached maturity before the first autumn frost in any of the past {years} "
+            "years (thermal-time estimate)."
+        )
+    elif floor is None and (missing or share < rule["min_share_of_years"]):
+        warning = (
+            f"{crop['name']}: the variety assumed by the provisional southern calendar would reach maturity before "
+            f"the first autumn frost in only {in_time} of {years} past years here; an earlier-maturing variety "
+            "would be needed, and whether one fits is not known to this model (thermal-time estimate)."
+        )
+    if missing:
+        # No consistent adapted window: keep the calendar the engine used before (southern
+        # dates in the rule boxes, provisional band shifts elsewhere), never a mixed one.
+        fallback = previous or crop
+        sowing, harvest, shifts, ranges = dict(fallback["sowing"]), dict(fallback["harvest"]), {}, {}
+    cited = [i for section in params.values() for i in section.get("source_ids", [])]
+    return {
+        "sowing": sowing,
+        "harvest": harvest,
+        "evidence": {
+            "method": WARM_METHOD,
+            "base_temperature_c": base_c,
+            "upper_cutoff_c": cap_c,
+            "sowing_trigger_c": trigger_c,
+            "late_frost_threshold_c": frost_c,
+            "maturity_requirement": requirement,
+            "variety": variety,
+            "minimum_maturity_requirement": floor,
+            "basis": "model_assumption",
+            "baseline_status": "provisional",
+            "baseline": {"sowing": dict(crop["sowing"]), "harvest": dict(crop["harvest"])},
+            "shift_days": shifts,
+            "shift_range_days": ranges,
+            "sowing_shift_components": (
+                {} if missing else {"warming": central["warming"], "late_frost": central["late_frost"]}
+            ),
+            "not_computed": missing,
+            "maturity_before_autumn_frost_share": round(share, 3),
+            "source_ids": list(dict.fromkeys(method_source_ids(config, WARM_METHOD) + cited)),
+        },
+        "unsuitable": unsuitable,
+        "warning": warning,
+    }
+
+
+def _climates(
+    environment: dict, profile: dict, base_c: float, cap_c: float | None = None, cache: dict | None = None
+) -> dict[str, Climate] | None:
+    """The point's Climates (central and lapse-range variants) for one base and cut-off.
+
+    `cache` (one dict per request) keeps the parsed series, usable years and per-offset
+    dormancy/frost dates, so several crops with different bases do not recompute them.
+    """
+    cache = {} if cache is None else cache
+    if "series" not in cache:
+        latitude = (environment.get("location") or {}).get("latitude")
+        cache["series"] = agroclimate.parse_series(environment, float(latitude) if latitude is not None else 45.0)
+        cache["years"] = agroclimate.usable_years(cache["series"])[0] if cache["series"] is not None else []
+    series, years = cache["series"], cache["years"]
     if series is None:
         return None
-    years, _ = agroclimate.usable_years(series)
     offsets = (profile.get("elevation") or {}).get("temperature_offset_c")
-    if offsets is None:
-        return {"central": Climate(series, years, 0.0, base_c)}
-    return {name: Climate(series, years, offsets[name], base_c) for name in ("central", "low", "high")}
+    names = {"central": 0.0} if offsets is None else {n: offsets[n] for n in ("central", "low", "high")}
+    shared = cache.setdefault("indicators", {})
+    return {
+        name: Climate(series, years, offset, base_c, cap_c, shared.setdefault(offset, {}))
+        for name, offset in names.items()
+    }
 
 
 def apply_regional_calendars(rules: dict, environment: dict, profile: dict | None) -> dict:
@@ -328,7 +595,14 @@ def apply_regional_calendars(rules: dict, environment: dict, profile: dict | Non
         )
     else:
         evidence = []
-        climates_by_base: dict[float, dict[str, Climate] | None] = {}
+        climates_by_base: dict[tuple[float, float | None], dict[str, Climate] | None] = {}
+        request_cache: dict = {}
+
+        def climates_for(base_c: float, cap_c: float | None = None) -> dict[str, Climate] | None:
+            if (base_c, cap_c) not in climates_by_base:
+                climates_by_base[(base_c, cap_c)] = _climates(environment, profile, base_c, cap_c, request_cache)
+            return climates_by_base[(base_c, cap_c)]
+
         for method in dict.fromkeys(targets.values()):
             if method not in WINTER_METHODS:
                 continue
@@ -336,9 +610,7 @@ def apply_regional_calendars(rules: dict, environment: dict, profile: dict | Non
             if not method_crops:
                 continue
             base_c = config["methods"][method]["base_temperature_c"]["value"]
-            if base_c not in climates_by_base:
-                climates_by_base[base_c] = _climates(environment, profile, base_c)
-            climates = climates_by_base[base_c]
+            climates = climates_for(base_c)
             if climates is None or not climates["central"].years:
                 return rules
             for crop_id in method_crops:
@@ -358,6 +630,56 @@ def apply_regional_calendars(rules: dict, environment: dict, profile: dict | Non
                     if moved_here
                     else f"Sowing and harvest windows for {names_text} were compared with this location's climate by "
                     f"thermal time (above {base_c:g} °C) and match the provisional southern calendars"
+                )
+                + "; a model assumption, not a validated regional calendar."
+            )
+        warm = [c for c, m in targets.items() if m == WARM_METHOD and c in by_id]
+        elevation_unknown = bool(
+            {"point_elevation_unknown", "cell_elevation_unknown"} & set(profile.get("uncertainty") or [])
+        )
+        for crop_id in warm:
+            climates = climates_for(*crop_thermal_parameters(config, crop_id))
+            if climates is None or not climates["central"].years:
+                return rules
+            crop = by_id[crop_id]
+            result = warm_season_calendar(south[crop_id], climates, baseline, config, previous=copy.deepcopy(crop))
+            crop["sowing"], crop["harvest"] = result["sowing"], result["harvest"]
+            crop["regional_calendar"] = result["evidence"]
+            evidence.append(result["evidence"])
+            if result["unsuitable"] and elevation_unknown:
+                # Grid-cell temperatures can be far off the field's (hundreds of metres in
+                # hills and basins): never exclude a crop on them, warn instead.
+                crop["climate_warning"] = (
+                    result["unsuitable"]
+                    + " The field elevation is unknown, so this was estimated at the NASA POWER grid cell's "
+                    "elevation and is shown as a warning, not an exclusion."
+                )
+                crop["regional_calendar"]["exclusion_withheld"] = "field elevation unknown"
+            elif result["unsuitable"]:
+                crop["climate_unsuitable"] = result["unsuitable"]
+            if result["warning"]:
+                crop["climate_warning"] = result["warning"]
+            if crop.get("climate_warning"):
+                # The model cannot establish that this crop matures before the autumn frost
+                # here. The evaluator then reports the criteria that assume a completed season
+                # (climate, productivity) as unknown instead of scoring the provisional window.
+                evidence_row = crop["regional_calendar"]
+                crop["maturity_unestablished"] = {
+                    "maturity_before_autumn_frost_share": evidence_row["maturity_before_autumn_frost_share"],
+                    "years": len(climates["central"].years),
+                }
+        if warm:
+            names_text = ", ".join(sorted(by_id[c]["name"].lower() for c in warm))
+            moved_here = any(s for c in warm for s in by_id[c]["regional_calendar"]["shift_days"].values())
+            assumptions.append(
+                (
+                    f"Sowing windows for {names_text} are adapted to this location's spring warming and late frosts, "
+                    "and harvest windows to thermal time from sowing (crop-specific base temperatures), relative to "
+                    "the provisional southern calendars"
+                    if moved_here
+                    else f"Sowing and harvest windows for {names_text} were compared with this location's spring "
+                    "warming, late frosts and thermal time from sowing (crop-specific base temperatures) and match "
+                    "the provisional southern calendars"
                 )
                 + "; a model assumption, not a validated regional calendar."
             )
