@@ -307,6 +307,7 @@ calendars (`crop_parameters` in the rules file):
   trigger is not reached before July in more than a third of the years; for maize, when even
   the earliest hybrid matures before the frost in fewer than half of the years; for the other
   four, only when the southern variety would not have matured before the frost in any past year.
+  An unsuitable crop (any crop group) shows no growing-potential score on the crop screen.
   Otherwise a short season gives a medium-severity warning. Without the field elevation,
   unsuitability is shown as a warning, never an exclusion.
 - Maturity not established: for a warned crop, every rotation containing it reports climate and

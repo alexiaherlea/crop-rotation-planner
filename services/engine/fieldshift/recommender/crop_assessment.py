@@ -35,7 +35,11 @@ def assess_crops(request: dict, environment: dict, rules: dict, evaluate) -> dic
             and 0 <= value <= 1
             else None
         )
-        ph = (outcome.get("soil_inputs") or {}).get("ph")
+        if crop.get("climate_unsuitable"):
+            # The regional calendar found that the crop cannot complete its season here; a
+            # growing-potential score from replayed seasons would contradict that verdict.
+            score = None
+        ph =(outcome.get("soil_inputs") or {}).get("ph")
         ph_fit = ph_suitability(ph, crop) if ph is not None else None
         violations = outcome.get("violations") or []
         evaluated[crop_id] = (crop, outcome, score, ph_fit, violations)

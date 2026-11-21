@@ -267,6 +267,22 @@ def test_unsuitable_crop_is_infeasible_in_plans_and_not_recommended_in_the_scree
     assert not {a["crop_id"] for a in screen["alternatives"]} & {"maize", "soybean", "sorghum"}
 
 
+def test_climatically_unsuitable_crops_show_no_growing_potential_score():
+    # Regression (final review): sunflower at Vatra Dornei was "climatically unsuitable" yet
+    # the crop screen showed a growing potential of 97/100 from the replayed seasons.
+    env, rules = env_with_location("vatra_dornei"), adapted("vatra_dornei")
+    request = make_request(location("vatra_dornei"))
+    excluded = [c["id"] for c in rules["crops"] if c.get("climate_unsuitable")]
+    assert {"maize", "sunflower", "soybean", "sorghum", "dry_beans"} <= set(excluded)
+    screen = assess_crops({**request, "assessment_crops": excluded + ["pea"]}, env, rules, evaluate)
+    by_id = {s["crop_id"]: s for s in screen["selected"]}
+    for crop_id in excluded:
+        assert by_id[crop_id]["status"] == "not_recommended"
+        assert by_id[crop_id]["score"] is None
+        assert "climatically unsuitable" in by_id[crop_id]["message"]
+    assert by_id["pea"]["score"] is not None
+
+
 def test_warning_crop_stays_feasible_and_carries_the_warning():
     outcome = evaluate(["soybean", "winter_wheat", "pea"], make_request(location("cluj_napoca")), env_with_location("cluj_napoca"), adapted("cluj_napoca"))
     assert outcome["feasibility"] == "feasible"
