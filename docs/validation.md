@@ -1,8 +1,9 @@
 # Agronomic validation: reference dataset and protocol
 
-Status: reference dataset assembled (Milestone 4A). **No comparison with CropPilot outputs has
-been run yet, and nothing here is a validation result.** Regional calendars remain model
-assumptions (see `agriculture.md` § Regional calendars and § 7).
+Status: reference dataset (Milestone 4A) and first comparison (Milestone 4B). **The comparison
+does not validate the calendars**: the evidence is sparse, mostly single stations and seasons, and
+the model windows are wide. Regional calendars remain model assumptions (see `agriculture.md`
+§ Regional calendars and § 7).
 
 ## Dataset
 
@@ -85,8 +86,58 @@ validation.**
    suitability; treating Survival Mode replay (uncorrected grid temperatures) as checked by
    calendar records.
 
+## Runner (Milestone 4B)
+
+`services/engine/tools/validate_reference.py` (offline, deterministic) computes each referenced
+fixture point's calendars with `apply_regional_calendars` (the pipeline's call path) on
+`tests/fixtures/agroclimate_points.json.gz` and writes
+`services/engine/validation/comparison_results.json`; `tests/test_validation_runner.py` checks that
+the committed file is reproduced exactly, without network access. Clarifications of the protocol:
+
+- Every calendar comparison is labelled `contextual` (a trial season, or a multi-season aggregate,
+  against a multi-year model window) or `climatological` (advice against the model window). None
+  is a strict prediction error.
+- Each comparison is repeated against the unshifted southern calendar, and against the model's
+  lapse-rate shift range (`shift_range_days`).
+- Observation-year context uses the engine's `Climate`: that year's sowing-trigger date (spring
+  crops) or end of autumn growth (winter crops) against its median; for observed harvests of
+  thermal-anchor crops, the day the southern variety's maturity requirement is reached from the
+  actual planting date, with elevation-corrected and uncorrected grid-cell temperatures.
+- Records with no fixture point (Secuieni) or only region-level location are not comparable; no
+  nearby point is substituted.
+
+## Results (Milestone 4B)
+
+18 records: 15 independent (10 comparable, 5 not), 3 consistency checks (2 comparable, 1 not).
+Independent date comparisons, by kind (never pooled):
+
+| Kind : model window | Comparisons | Inside / overlapping: model | southern |
+| --- | --- | --- | --- |
+| trial sowing dates : sowing start–latest | 15 | 13 | 12 |
+| trial harvest dates : harvest window | 2 | 2 | 1 |
+| best sowing treatment : sowing start–optimal end | 3 | 3 | 3 |
+| recommendation : sowing start–optimal end | 1 | 1 | 1 |
+
+- **Little discriminating power.** Model and southern calendar give the same outcome in all but
+  two comparisons (Brașov potato 2021, where only the regional window contains the observed
+  planting and harvest). Agreement inside wide windows is not validation.
+- **Soybean, Turda.** Station sowings on 6 and 12 April fall 9 and 3 days before the model window
+  (15 April). Turda soybean uses the unshifted southern calendar because the southern variety's
+  maturity cannot be placed there (it matures before frost in 6 of 21 years; crop warned,
+  maturity unestablished). The trial's early genotypes reached maturity in all three seasons, which
+  is compatible with the warning, but the model cannot represent them.
+- **Potato, Brașov.** Observed planting and harvest (2020, 2021) lie inside the regional windows.
+  From the actual planting dates the southern variety's requirement is reached 31 Aug / 11 Sep
+  with elevation-corrected temperatures (harvests 20 and 23 days later), but 6 Oct / never with
+  the uncorrected grid-cell temperatures used by the historical replay.
+- **Not testable.** Moldavia (Secuieni wheat and sugar beet), sunflower (national advice only),
+  maize (consistency check only), winter barley, triticale, winter rye, oats, dry beans, and every
+  region without a reference (Oltenia, Dobrogea, Danube Delta, Subcarpathians, Suceava, Vatra
+  Dornei). Sorghum's later harvest window at Oradea (+17 days) has no harvest evidence.
+
 ## Open items
 
-Days to R7/R8 for the Turda soybean genotypes are only in figures; GGCMI layers are not yet
+Days to R7/R8 for the Turda soybean genotypes are only in figures; Secuieni needs coordinates
+from a gazetteer and a NASA POWER download before it can be compared; GGCMI layers are not yet
 extracted; INCDCSZ Brașov sugar-beet and potato technology guides, SCDA Suceava and ANM phenology
 observations were not reachable or not dated.

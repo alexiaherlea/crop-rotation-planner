@@ -1,0 +1,2119 @@
+{
+ "dataset_version": "2026-11-21.m4a",
+ "calendar_config_version": "2026-11-21.m3-cool-season-spring",
+ "note": "Per-record comparisons, not an accuracy score. Counts by evidence kind are never pooled.",
+ "counts": {
+  "records": 18,
+  "independent_validation": {
+   "records": 15,
+   "comparable": 10,
+   "not_comparable": 5
+  },
+  "consistency_check": {
+   "records": 3,
+   "comparable": 2,
+   "not_comparable": 1
+  }
+ },
+ "independent_date_comparisons_by_kind": {
+  "recommended_window:sowing_optimal": {
+   "comparisons": 1,
+   "model_inside_or_overlapping": 1,
+   "southern_inside_or_overlapping": 1
+  },
+  "trial_best_sowing:sowing_optimal": {
+   "comparisons": 3,
+   "model_inside_or_overlapping": 3,
+   "southern_inside_or_overlapping": 3
+  },
+  "trial_sowing_dates:harvest": {
+   "comparisons": 2,
+   "model_inside_or_overlapping": 2,
+   "southern_inside_or_overlapping": 1
+  },
+  "trial_sowing_dates:sowing_full": {
+   "comparisons": 15,
+   "model_inside_or_overlapping": 13,
+   "southern_inside_or_overlapping": 12
+  }
+ },
+ "results": [
+  {
+   "record_id": "ww-secuieni-best-sowing-1997-1999",
+   "crop": "winter_wheat",
+   "region": "moldavia",
+   "evidence_kind": "trial_best_sowing",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": false,
+   "reason": "no fixture point at or near the site and no site coordinates in the source; running the engine there needs coordinates from a gazetteer and a new NASA POWER download (not done offline)"
+  },
+  {
+   "record_id": "ww-turda-optimal-sowing-2017-2018",
+   "crop": "winter_wheat",
+   "region": "transylvania",
+   "evidence_kind": "recommended_window",
+   "nature": "advisory",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "turda",
+     "site_match": "Fixture point coincides with the Turda weather-station coordinates printed by the source (46.58 N, 23.78 E).",
+     "elevation": {
+      "cell_m": 543.49,
+      "point_m": 336.0,
+      "temperature_offset_c": {
+       "central": 1.349,
+       "low": 0.83,
+       "high": 1.452
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "09-27",
+       "optimal_end": "10-13",
+       "latest": "10-30"
+      },
+      "harvest": {
+       "start": "07-03",
+       "end": "07-25",
+       "year_offset": 1
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "10-01",
+       "optimal_end": "10-20",
+       "latest": "11-05"
+      },
+      "harvest": {
+       "start": "06-25",
+       "end": "07-15",
+       "year_offset": 1
+      }
+     },
+     "shift_days": {
+      "sowing_start": -4,
+      "sowing_optimal_end": -7,
+      "sowing_latest": -6,
+      "harvest_start": 8,
+      "harvest_end": 10
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_optimal",
+       "year": null,
+       "observed": {
+        "date": "10-10"
+       },
+       "basis": "climatological: advisory window versus multi-year model window",
+       "model_window": [
+        "09-27",
+        "10-13"
+       ],
+       "model": {
+        "kind": "recommended_window",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "10-01",
+        "10-20"
+       ],
+       "southern": {
+        "kind": "recommended_window",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         -7,
+         -4
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "ww-moara-domneasca-sowing-2022-2024",
+   "crop": "winter_wheat",
+   "region": "south_plain",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "fundulea",
+     "site_match": "Proximity only: Moara Domnească (Ilfov) is a different station on the same plain; distance not printed by the source.",
+     "elevation": {
+      "cell_m": 76.68,
+      "point_m": 66.0,
+      "temperature_offset_c": {
+       "central": 0.069,
+       "low": 0.043,
+       "high": 0.075
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "10-01",
+       "optimal_end": "10-20",
+       "latest": "11-05"
+      },
+      "harvest": {
+       "start": "06-25",
+       "end": "07-15",
+       "year_offset": 1
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "10-01",
+       "optimal_end": "10-20",
+       "latest": "11-05"
+      },
+      "harvest": {
+       "start": "06-25",
+       "end": "07-15",
+       "year_offset": 1
+      }
+     },
+     "shift_days": {
+      "sowing_start": 0,
+      "sowing_optimal_end": 0,
+      "sowing_latest": 0,
+      "harvest_start": 0,
+      "harvest_end": 0
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_full",
+       "year": 2023,
+       "observed": {
+        "start": "10-21",
+        "end": "10-31"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "10-01",
+        "11-05"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "10-01",
+        "11-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2023,
+        "available": true,
+        "indicator": "end of autumn growth (5-day mean last ≥ 5 °C), elevation-corrected",
+        "this_year": "12-31",
+        "median": "12-13",
+        "anomaly_days": 18
+       }
+      }
+     ],
+     "not_compared": [
+      "2022-2023: date given only as text ('around mid-October'); not converted"
+     ]
+    }
+   ]
+  },
+  {
+   "record_id": "rapeseed-jucu-sowing-2022",
+   "crop": "winter_rapeseed",
+   "region": "transylvania",
+   "evidence_kind": "trial_best_sowing",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "cluj_napoca",
+     "site_match": "Proximity only: Jucu lies outside Cluj-Napoca; distance and elevation of the site not printed by the source.",
+     "elevation": {
+      "cell_m": 404.46,
+      "point_m": 348.0,
+      "temperature_offset_c": {
+       "central": 0.367,
+       "low": 0.226,
+       "high": 0.395
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "08-14",
+       "optimal_end": "09-01",
+       "latest": "09-12"
+      },
+      "harvest": {
+       "start": "06-29",
+       "end": "07-17",
+       "year_offset": 1
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "08-25",
+       "optimal_end": "09-10",
+       "latest": "09-20"
+      },
+      "harvest": {
+       "start": "06-20",
+       "end": "07-05",
+       "year_offset": 1
+      }
+     },
+     "shift_days": {
+      "sowing_start": -11,
+      "sowing_optimal_end": -9,
+      "sowing_latest": -8,
+      "harvest_start": 9,
+      "harvest_end": 12
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_optimal",
+       "year": null,
+       "observed": {
+        "date": "08-30"
+       },
+       "basis": "contextual: aggregated trial result versus multi-year model window",
+       "model_window": [
+        "08-14",
+        "09-01"
+       ],
+       "model": {
+        "kind": "trial_best_sowing",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-25",
+        "09-10"
+       ],
+       "southern": {
+        "kind": "trial_best_sowing",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         -11,
+         -10
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "tested": [
+        "08-20",
+        "08-30",
+        "09-10"
+       ]
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "rapeseed-timisoara-sowing-2020",
+   "crop": "winter_rapeseed",
+   "region": "west",
+   "evidence_kind": "trial_best_sowing",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "timisoara",
+     "site_match": "Same city (university didactic farm); station coordinates not printed by the source.",
+     "elevation": {
+      "cell_m": 121.4,
+      "point_m": 88.0,
+      "temperature_offset_c": {
+       "central": 0.217,
+       "low": 0.134,
+       "high": 0.234
+      }
+     },
+     "agroclimate_status": "transitional",
+     "model": {
+      "sowing": {
+       "start": "08-25",
+       "optimal_end": "09-10",
+       "latest": "09-20"
+      },
+      "harvest": {
+       "start": "06-20",
+       "end": "07-05",
+       "year_offset": 1
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "08-25",
+       "optimal_end": "09-10",
+       "latest": "09-20"
+      },
+      "harvest": {
+       "start": "06-20",
+       "end": "07-05",
+       "year_offset": 1
+      }
+     },
+     "shift_days": {
+      "sowing_start": 0,
+      "sowing_optimal_end": 0,
+      "sowing_latest": 0,
+      "harvest_start": 0,
+      "harvest_end": 0
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_optimal",
+       "year": null,
+       "observed": {
+        "start": "09-01",
+        "end": "09-10"
+       },
+       "basis": "contextual: aggregated trial result versus multi-year model window",
+       "model_window": [
+        "08-25",
+        "09-10"
+       ],
+       "model": {
+        "kind": "trial_best_sowing",
+        "overlap_days": 10,
+        "range_days": 10,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-25",
+        "09-10"
+       ],
+       "southern": {
+        "kind": "trial_best_sowing",
+        "overlap_days": 10,
+        "range_days": 10,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "tested": [
+        {
+         "start": "08-10",
+         "end": "08-20"
+        },
+        {
+         "start": "08-21",
+         "end": "08-31"
+        },
+        {
+         "start": "09-01",
+         "end": "09-10"
+        }
+       ]
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "rapeseed-braila-sowing-2012",
+   "crop": "winter_rapeseed",
+   "region": "south_plain",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "baragan_fixture",
+     "site_match": "Proximity only: the Brăila farm is in the same plain but not at the fixture point; distance not printed by the source.",
+     "elevation": {
+      "cell_m": 32.13,
+      "point_m": 25.0,
+      "temperature_offset_c": {
+       "central": 0.046,
+       "low": 0.029,
+       "high": 0.05
+      }
+     },
+     "agroclimate_status": "transitional",
+     "model": {
+      "sowing": {
+       "start": "08-25",
+       "optimal_end": "09-10",
+       "latest": "09-20"
+      },
+      "harvest": {
+       "start": "06-20",
+       "end": "07-05",
+       "year_offset": 1
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "08-25",
+       "optimal_end": "09-10",
+       "latest": "09-20"
+      },
+      "harvest": {
+       "start": "06-20",
+       "end": "07-05",
+       "year_offset": 1
+      }
+     },
+     "shift_days": {
+      "sowing_start": 0,
+      "sowing_optimal_end": 0,
+      "sowing_latest": 0,
+      "harvest_start": 0,
+      "harvest_end": 0
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_full",
+       "year": 2012,
+       "observed": {
+        "date": "09-01"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "08-25",
+        "09-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-25",
+        "09-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2012,
+        "available": true,
+        "indicator": "end of autumn growth (5-day mean last ≥ 5 °C), elevation-corrected",
+        "this_year": "12-05",
+        "median": "12-12",
+        "anomaly_days": -7
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2012,
+       "observed": {
+        "date": "09-10"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "08-25",
+        "09-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-25",
+        "09-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2012,
+        "available": true,
+        "indicator": "end of autumn growth (5-day mean last ≥ 5 °C), elevation-corrected",
+        "this_year": "12-05",
+        "median": "12-12",
+        "anomaly_days": -7
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2012,
+       "observed": {
+        "date": "09-20"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "08-25",
+        "09-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-25",
+        "09-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2012,
+        "available": true,
+        "indicator": "end of autumn growth (5-day mean last ≥ 5 °C), elevation-corrected",
+        "this_year": "12-05",
+        "median": "12-12",
+        "anomaly_days": -7
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "soybean-turda-sowing-2021-2023",
+   "crop": "soybean",
+   "region": "transylvania",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "turda",
+     "site_match": "Fixture point coincides with the Turda weather-station coordinates printed by the source (46.58 N, 23.78 E).",
+     "elevation": {
+      "cell_m": 543.49,
+      "point_m": 336.0,
+      "temperature_offset_c": {
+       "central": 1.349,
+       "low": 0.83,
+       "high": 1.452
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "04-15",
+       "optimal_end": "05-05",
+       "latest": "05-20"
+      },
+      "harvest": {
+       "start": "09-10",
+       "end": "10-05",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "04-15",
+       "optimal_end": "05-05",
+       "latest": "05-20"
+      },
+      "harvest": {
+       "start": "09-10",
+       "end": "10-05",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {},
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": true,
+      "maturity_unestablished": true,
+      "maturity_before_autumn_frost_share": 0.286,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_full",
+       "year": 2021,
+       "observed": {
+        "date": "04-12"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-15",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": -3,
+        "direction": "model_later"
+       },
+       "southern_window": [
+        "04-15",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": -3,
+        "direction": "model_later"
+       },
+       "lapse_range": null,
+       "year_context": {
+        "year": 2021,
+        "available": true,
+        "indicator": "sowing trigger (10 °C, 5-day mean), elevation-corrected",
+        "this_year": "04-30",
+        "median": "04-02",
+        "anomaly_days": 28,
+        "last_spring_frost": {
+         "threshold_c": -1,
+         "this_year": "04-09"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2021,
+       "observed": {
+        "date": "05-05"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-15",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "04-15",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": null,
+       "year_context": {
+        "year": 2021,
+        "available": true,
+        "indicator": "sowing trigger (10 °C, 5-day mean), elevation-corrected",
+        "this_year": "04-30",
+        "median": "04-02",
+        "anomaly_days": 28,
+        "last_spring_frost": {
+         "threshold_c": -1,
+         "this_year": "04-09"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2022,
+       "observed": {
+        "date": "04-06"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-15",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": -9,
+        "direction": "model_later"
+       },
+       "southern_window": [
+        "04-15",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": -9,
+        "direction": "model_later"
+       },
+       "lapse_range": null,
+       "year_context": {
+        "year": 2022,
+        "available": true,
+        "indicator": "sowing trigger (10 °C, 5-day mean), elevation-corrected",
+        "this_year": "04-01",
+        "median": "04-02",
+        "anomaly_days": -1,
+        "last_spring_frost": {
+         "threshold_c": -1,
+         "this_year": "04-18"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2022,
+       "observed": {
+        "date": "05-03"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-15",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "04-15",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": null,
+       "year_context": {
+        "year": 2022,
+        "available": true,
+        "indicator": "sowing trigger (10 °C, 5-day mean), elevation-corrected",
+        "this_year": "04-01",
+        "median": "04-02",
+        "anomaly_days": -1,
+        "last_spring_frost": {
+         "threshold_c": -1,
+         "this_year": "04-18"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2023,
+       "observed": {
+        "date": "04-21"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-15",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "04-15",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": null,
+       "year_context": {
+        "year": 2023,
+        "available": true,
+        "indicator": "sowing trigger (10 °C, 5-day mean), elevation-corrected",
+        "this_year": "03-24",
+        "median": "04-02",
+        "anomaly_days": -9,
+        "last_spring_frost": {
+         "threshold_c": -1,
+         "this_year": "04-08"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2023,
+       "observed": {
+        "date": "05-02"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-15",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "04-15",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": null,
+       "year_context": {
+        "year": 2023,
+        "available": true,
+        "indicator": "sowing trigger (10 °C, 5-day mean), elevation-corrected",
+        "this_year": "03-24",
+        "median": "04-02",
+        "anomaly_days": -9,
+        "last_spring_frost": {
+         "threshold_c": -1,
+         "this_year": "04-08"
+        }
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "soybean-turda-flowering-2021",
+   "crop": "soybean",
+   "region": "transylvania",
+   "evidence_kind": "trial_phenology",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": false,
+   "reason": "phenological stage (flowering) has no CropPilot output"
+  },
+  {
+   "record_id": "pea-turda-sowing-2014-2016",
+   "crop": "pea",
+   "region": "transylvania",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "turda",
+     "site_match": "Fixture point coincides with the Turda weather-station coordinates printed by the source (46.58 N, 23.78 E).",
+     "elevation": {
+      "cell_m": 543.49,
+      "point_m": 336.0,
+      "temperature_offset_c": {
+       "central": 1.349,
+       "low": 0.83,
+       "high": 1.452
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "03-08",
+       "optimal_end": "04-01",
+       "latest": "04-12"
+      },
+      "harvest": {
+       "start": "06-20",
+       "end": "07-10",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "03-01",
+       "optimal_end": "03-25",
+       "latest": "04-05"
+      },
+      "harvest": {
+       "start": "06-15",
+       "end": "07-05",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {
+      "sowing_start": 7,
+      "sowing_optimal_end": 7,
+      "sowing_latest": 7,
+      "harvest_start": 5,
+      "harvest_end": 5
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": false,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_full",
+       "year": 2014,
+       "observed": {
+        "start": "03-21",
+        "end": "03-31"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "03-08",
+        "04-12"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-01",
+        "04-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         7,
+         16
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2014,
+        "available": true,
+        "indicator": "sowing trigger (5 °C, 5-day mean), elevation-corrected",
+        "this_year": "02-12",
+        "median": "02-28",
+        "anomaly_days": -16,
+        "last_spring_frost": {
+         "threshold_c": -6,
+         "this_year": "02-05"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2015,
+       "observed": {
+        "start": "03-21",
+        "end": "03-31"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "03-08",
+        "04-12"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-01",
+        "04-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         7,
+         16
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2015,
+        "available": true,
+        "indicator": "sowing trigger (5 °C, 5-day mean), elevation-corrected",
+        "this_year": "02-25",
+        "median": "02-28",
+        "anomaly_days": -3,
+        "last_spring_frost": {
+         "threshold_c": -6,
+         "this_year": "02-19"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2016,
+       "observed": {
+        "start": "03-21",
+        "end": "03-31"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "03-08",
+        "04-12"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-01",
+        "04-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "overlap_days": 11,
+        "range_days": 11,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         7,
+         16
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2016,
+        "available": true,
+        "indicator": "sowing trigger (5 °C, 5-day mean), elevation-corrected",
+        "this_year": "02-16",
+        "median": "02-28",
+        "anomaly_days": -12,
+        "last_spring_frost": {
+         "threshold_c": -6,
+         "this_year": "01-25"
+        }
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "spring-barley-turda-cultivation-2017-2018",
+   "crop": "spring_barley",
+   "region": "transylvania",
+   "evidence_kind": "observed_cultivation",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "turda",
+     "site_match": "Fixture point coincides with the Turda weather-station coordinates printed by the source (46.58 N, 23.78 E).",
+     "elevation": {
+      "cell_m": 543.49,
+      "point_m": 336.0,
+      "temperature_offset_c": {
+       "central": 1.349,
+       "low": 0.83,
+       "high": 1.452
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "03-08",
+       "optimal_end": "04-01",
+       "latest": "04-12"
+      },
+      "harvest": {
+       "start": "07-02",
+       "end": "07-27",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "03-01",
+       "optimal_end": "03-25",
+       "latest": "04-05"
+      },
+      "harvest": {
+       "start": "06-25",
+       "end": "07-20",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {
+      "sowing_start": 7,
+      "sowing_optimal_end": 7,
+      "sowing_latest": 7,
+      "harvest_start": 7,
+      "harvest_end": 7
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": false,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [],
+     "basis": "feasibility only: cultivation at a station is not proof of suitability at every field"
+    }
+   ]
+  },
+  {
+   "record_id": "sunflower-seed-production-recommended-sowing",
+   "crop": "sunflower",
+   "region": "national",
+   "evidence_kind": "recommended_window",
+   "nature": "advisory",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": false,
+   "reason": "region- or national-level statement: not assignable to a model point"
+  },
+  {
+   "record_id": "sorghum-inand-sowing-2018-2020",
+   "crop": "sorghum",
+   "region": "west",
+   "evidence_kind": "trial_best_sowing",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "oradea",
+     "site_match": "Proximity only: Inand (Cefa commune) lies south-west of Oradea; site coordinates not printed by the source.",
+     "elevation": {
+      "cell_m": 179.8,
+      "point_m": 132.0,
+      "temperature_offset_c": {
+       "central": 0.311,
+       "low": 0.191,
+       "high": 0.335
+      }
+     },
+     "agroclimate_status": "transitional",
+     "model": {
+      "sowing": {
+       "start": "05-01",
+       "optimal_end": "05-20",
+       "latest": "06-01"
+      },
+      "harvest": {
+       "start": "10-07",
+       "end": "11-06",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "05-01",
+       "optimal_end": "05-20",
+       "latest": "06-01"
+      },
+      "harvest": {
+       "start": "09-20",
+       "end": "10-20",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {
+      "sowing_start": 0,
+      "sowing_optimal_end": 0,
+      "sowing_latest": 0,
+      "harvest_start": 17,
+      "harvest_end": 17
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 0.571,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_optimal",
+       "year": null,
+       "observed": {
+        "start": "05-01",
+        "end": "05-15"
+       },
+       "basis": "contextual: aggregated trial result versus multi-year model window",
+       "model_window": [
+        "05-01",
+        "05-20"
+       ],
+       "model": {
+        "kind": "trial_best_sowing",
+        "overlap_days": 15,
+        "range_days": 15,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "05-01",
+        "05-20"
+       ],
+       "southern": {
+        "kind": "trial_best_sowing",
+        "overlap_days": 15,
+        "range_days": 15,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "tested": [
+        {
+         "start": "04-15",
+         "end": "04-30"
+        },
+        {
+         "start": "05-01",
+         "end": "05-15"
+        }
+       ]
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "sugar-beet-secuieni-sowing-2024",
+   "crop": "sugar_beet",
+   "region": "moldavia",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": false,
+   "reason": "no fixture point at or near the site and no site coordinates in the source; running the engine there needs coordinates from a gazetteer and a new NASA POWER download (not done offline)"
+  },
+  {
+   "record_id": "sugar-beet-secuieni-harvest-2024",
+   "crop": "sugar_beet",
+   "region": "moldavia",
+   "evidence_kind": "trial_harvest_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": false,
+   "reason": "no fixture point at or near the site and no site coordinates in the source; running the engine there needs coordinates from a gazetteer and a new NASA POWER download (not done offline)"
+  },
+  {
+   "record_id": "potato-brasov-planting-harvest-2020-2021",
+   "crop": "potato",
+   "region": "intramontane_depression",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "independent",
+   "role": "independent_validation",
+   "comparable": true,
+   "points": [
+    {
+     "point": "brasov",
+     "site_match": "Same city (INCDCSZ Brașov); station coordinates not printed by the source.",
+     "elevation": {
+      "cell_m": 1048.26,
+      "point_m": 567.0,
+      "temperature_offset_c": {
+       "central": 3.128,
+       "low": 1.925,
+       "high": 3.369
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "04-03",
+       "optimal_end": "05-04",
+       "latest": "05-15"
+      },
+      "harvest": {
+       "start": "08-26",
+       "end": "10-25",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "03-20",
+       "optimal_end": "04-20",
+       "latest": "05-01"
+      },
+      "harvest": {
+       "start": "08-01",
+       "end": "09-30",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {
+      "sowing_start": 14,
+      "sowing_optimal_end": 14,
+      "sowing_latest": 14,
+      "harvest_start": 25,
+      "harvest_end": 25
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": false,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_full",
+       "year": 2020,
+       "observed": {
+        "date": "04-06"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-03",
+        "05-15"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-20",
+        "05-01"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         14,
+         26
+        ],
+        "outcome_at_range_ends": [
+         true,
+         false
+        ]
+       },
+       "year_context": {
+        "year": 2020,
+        "available": true,
+        "indicator": "sowing trigger (6 °C, 5-day mean), elevation-corrected",
+        "this_year": "03-07",
+        "median": "03-16",
+        "anomaly_days": -9,
+        "last_spring_frost": {
+         "threshold_c": -2,
+         "this_year": "04-16"
+        }
+       }
+      },
+      {
+       "target": "harvest",
+       "year": 2020,
+       "observed": {
+        "date": "09-20"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "08-26",
+        "10-25"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-01",
+        "09-30"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         23,
+         43
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "maturity_context": {
+        "available": true,
+        "year": 2020,
+        "planted": "04-06",
+        "requirement_degree_days": 2123.7,
+        "base_temperature_c": 2.0,
+        "model_maturity": "08-31",
+        "model_maturity_lapse_range": [
+         "09-11",
+         "08-30"
+        ],
+        "model_maturity_uncorrected_grid_cell": "10-06",
+        "basis": "southern-variety thermal time from the actual planting date, observation-year weather, elevation-corrected"
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2021,
+       "observed": {
+        "date": "05-03"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "04-03",
+        "05-15"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-20",
+        "05-01"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": 2,
+        "direction": "model_earlier"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         14,
+         26
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2021,
+        "available": true,
+        "indicator": "sowing trigger (6 °C, 5-day mean), elevation-corrected",
+        "this_year": "04-02",
+        "median": "03-16",
+        "anomaly_days": 17,
+        "last_spring_frost": {
+         "threshold_c": -2,
+         "this_year": "04-08"
+        }
+       }
+      },
+      {
+       "target": "harvest",
+       "year": 2021,
+       "observed": {
+        "date": "10-04"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "08-26",
+        "10-25"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "08-01",
+        "09-30"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": 4,
+        "direction": "model_earlier"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         23,
+         43
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "maturity_context": {
+        "available": true,
+        "year": 2021,
+        "planted": "05-03",
+        "requirement_degree_days": 2123.7,
+        "base_temperature_c": 2.0,
+        "model_maturity": "09-11",
+        "model_maturity_lapse_range": [
+         "09-24",
+         "09-08"
+        ],
+        "model_maturity_uncorrected_grid_cell": null,
+        "basis": "southern-variety thermal time from the actual planting date, observation-year weather, elevation-corrected"
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "sunflower-beidaud-sowing-2020",
+   "crop": "sunflower",
+   "region": "dobrogea",
+   "evidence_kind": "trial_sowing_dates",
+   "nature": "observational",
+   "independence": "not_independent",
+   "role": "consistency_check",
+   "comparable": true,
+   "points": [
+    {
+     "point": "adamclisi",
+     "site_match": "Proximity only: Beidaud (Tulcea) is in northern Dobrogea, not at Adamclisi.",
+     "elevation": {
+      "cell_m": 97.54,
+      "point_m": 147.0,
+      "temperature_offset_c": {
+       "central": -0.321,
+       "low": -0.346,
+       "high": -0.198
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "03-25",
+       "optimal_end": "04-20",
+       "latest": "05-05"
+      },
+      "harvest": {
+       "start": "08-25",
+       "end": "09-20",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "03-25",
+       "optimal_end": "04-20",
+       "latest": "05-05"
+      },
+      "harvest": {
+       "start": "08-25",
+       "end": "09-20",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {
+      "sowing_start": 0,
+      "sowing_optimal_end": 0,
+      "sowing_latest": 0,
+      "harvest_start": 0,
+      "harvest_end": 0
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 1.0,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_full",
+       "year": 2020,
+       "observed": {
+        "date": "03-10"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "03-25",
+        "05-05"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": -15,
+        "direction": "model_later"
+       },
+       "southern_window": [
+        "03-25",
+        "05-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": false,
+        "days_outside": -15,
+        "direction": "model_later"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         false,
+         false
+        ]
+       },
+       "year_context": {
+        "year": 2020,
+        "available": true,
+        "indicator": "sowing trigger (7 °C, 5-day mean), elevation-corrected",
+        "this_year": "02-04",
+        "median": "03-03",
+        "anomaly_days": -27,
+        "last_spring_frost": {
+         "threshold_c": -4,
+         "this_year": "02-10"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2020,
+       "observed": {
+        "date": "03-25"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "03-25",
+        "05-05"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-25",
+        "05-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2020,
+        "available": true,
+        "indicator": "sowing trigger (7 °C, 5-day mean), elevation-corrected",
+        "this_year": "02-04",
+        "median": "03-03",
+        "anomaly_days": -27,
+        "last_spring_frost": {
+         "threshold_c": -4,
+         "this_year": "02-10"
+        }
+       }
+      },
+      {
+       "target": "sowing_full",
+       "year": 2020,
+       "observed": {
+        "date": "04-10"
+       },
+       "basis": "contextual: single season versus multi-year model window",
+       "model_window": [
+        "03-25",
+        "05-05"
+       ],
+       "model": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "03-25",
+        "05-05"
+       ],
+       "southern": {
+        "kind": "trial_sowing_dates",
+        "inside": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         0,
+         0
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       },
+       "year_context": {
+        "year": 2020,
+        "available": true,
+        "indicator": "sowing trigger (7 °C, 5-day mean), elevation-corrected",
+        "this_year": "02-04",
+        "median": "03-03",
+        "anomaly_days": -27,
+        "last_spring_frost": {
+         "threshold_c": -4,
+         "this_year": "02-10"
+        }
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  },
+  {
+   "record_id": "sugar-beet-borcean-decade-rule",
+   "crop": "sugar_beet",
+   "region": "national",
+   "evidence_kind": "recommended_window",
+   "nature": "advisory",
+   "independence": "not_independent",
+   "role": "consistency_check",
+   "comparable": false,
+   "reason": "region- or national-level statement: not assignable to a model point"
+  },
+  {
+   "record_id": "maize-targu-mures-optimal-sowing",
+   "crop": "maize",
+   "region": "transylvania",
+   "evidence_kind": "recommended_window",
+   "nature": "advisory",
+   "independence": "not_independent",
+   "role": "consistency_check",
+   "comparable": true,
+   "points": [
+    {
+     "point": "targu_mures",
+     "site_match": "Same city (Târgu Mureș); exact site not printed.",
+     "elevation": {
+      "cell_m": 434.29,
+      "point_m": 320.0,
+      "temperature_offset_c": {
+       "central": 0.743,
+       "low": 0.457,
+       "high": 0.8
+      }
+     },
+     "agroclimate_status": "classified",
+     "model": {
+      "sowing": {
+       "start": "04-06",
+       "optimal_end": "05-01",
+       "latest": "05-16"
+      },
+      "harvest": {
+       "start": "09-10",
+       "end": "10-10",
+       "year_offset": 0
+      }
+     },
+     "southern": {
+      "sowing": {
+       "start": "04-05",
+       "optimal_end": "04-30",
+       "latest": "05-15"
+      },
+      "harvest": {
+       "start": "09-10",
+       "end": "10-10",
+       "year_offset": 0
+      }
+     },
+     "shift_days": {
+      "sowing_start": 1,
+      "sowing_optimal_end": 1,
+      "sowing_latest": 1,
+      "harvest_start": 0,
+      "harvest_end": 0
+     },
+     "feasibility": {
+      "climate_unsuitable": false,
+      "climate_warning": false,
+      "maturity_unestablished": false,
+      "maturity_before_autumn_frost_share": 0.857,
+      "harvest_window_beyond_autumn_frost": null,
+      "exclusion_withheld": null
+     },
+     "comparable": true,
+     "comparisons": [
+      {
+       "target": "sowing_optimal",
+       "year": null,
+       "observed": {
+        "start": "04-18",
+        "end": "04-24"
+       },
+       "basis": "climatological: advisory window versus multi-year model window",
+       "model_window": [
+        "04-06",
+        "05-01"
+       ],
+       "model": {
+        "kind": "recommended_window",
+        "overlap_days": 7,
+        "range_days": 7,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "southern_window": [
+        "04-05",
+        "04-30"
+       ],
+       "southern": {
+        "kind": "recommended_window",
+        "overlap_days": 7,
+        "range_days": 7,
+        "range_inside_window": true,
+        "days_outside": 0,
+        "direction": "inside"
+       },
+       "lapse_range": {
+        "shift_range_days": [
+         1,
+         5
+        ],
+        "outcome_at_range_ends": [
+         true,
+         true
+        ]
+       }
+      }
+     ],
+     "not_compared": []
+    }
+   ]
+  }
+ ]
+}
