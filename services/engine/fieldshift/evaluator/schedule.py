@@ -127,6 +127,12 @@ def check_rules(rotation: list[str], steps: list[Step], request: dict, rules: di
     for cid in dict.fromkeys(rotation):
         if cid in excluded:
             violations.append(f"{names[cid]} is on the farmer's list of excluded crops.")
+        # Set by the regional calendars when the local season is too short for the crop.
+        if crops[cid].get("climate_unsuitable"):
+            violations.append(crops[cid]["climate_unsuitable"])
+        # A short season for the assumed variety, where earlier varieties may still fit.
+        if crops[cid].get("climate_warning"):
+            warnings.append({"message": crops[cid]["climate_warning"], "severity": "medium"})
 
     history = ordered_history(request)
     before = previous_crop(request, steps[0].sow_start.year)

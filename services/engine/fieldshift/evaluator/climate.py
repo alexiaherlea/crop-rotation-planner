@@ -1,7 +1,8 @@
 """Observed yearly climate at the location, for the results page (contract `climate_context`).
 
 Computed from the same daily data the plans are evaluated on, with no scenario applied:
-it describes what happened, not a hypothesis. Crop-independent; it could move to the data
+it describes what happened, not a hypothesis. Temperatures are the NASA POWER grid cell's as
+delivered (no elevation offset), like the data service's own summary that normally supplies it. Crop-independent; it could move to the data
 service (P2) later without changing its output.
 """
 

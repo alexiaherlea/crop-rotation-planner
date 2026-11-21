@@ -23,8 +23,15 @@ def _stage_range(bounds, stages) -> list[tuple[int, int]]:
     return [spans[s] for s in stages]
 
 
-def hazards(weather: Weather, months: list[int], crop: dict, bounds) -> dict[str, dict]:
-    """Hazard index (0 = none, 1 = severe) and the observed quantity, per hazard."""
+def hazards(
+    weather: Weather, months: list[int], crop: dict, bounds, temperature_offset_c: float = 0.0
+) -> dict[str, dict]:
+    """Hazard index (0 = none, 1 = severe) and the observed quantity, per hazard.
+
+    `temperature_offset_c` (field elevation, see `agroclimate.temperature_offsets`) is added to the
+    daily maximum for heat and to the daily mean for maize maturity heat units only. Frost and
+    winterkill use the grid cell's daily minimum unchanged (cold-air pooling is not modelled).
+    """
     sow, _, _, _, end = bounds
     tmin, tmax, tmean, precip = weather.tmin, weather.tmax, weather.tmean, weather.precip
     size = len(weather)
@@ -32,7 +39,8 @@ def hazards(weather: Weather, months: list[int], crop: dict, bounds) -> dict[str
     for name, spec in (crop.get("hazards") or {}).items():
         if name == "heat":
             days = sum(
-                1 for a, b in _stage_range(bounds, spec["stages"]) for i in range(a, b) if tmax[i] > spec["tmax_c"]
+                1 for a, b in _stage_range(bounds, spec["stages"]) for i in range(a, b)
+                if tmax[i] + temperature_offset_c > spec["tmax_c"]
             )
             # Heat lowers yield but rarely destroys a crop: the index is capped by `severity`.
             result[name] = {
@@ -59,7 +67,7 @@ def hazards(weather: Weather, months: list[int], crop: dict, bounds) -> dict[str
             result[name] = {"index": spec["severity"] * short, "value": round(rain, 1), "event": rain < spec["rain_mm"]}
         elif name == "maturity":
             base, cap = spec["gdd_base_c"], spec["gdd_cap_c"]
-            gdd = sum(min(max(tmean[i], base), cap) - base for i in range(sow, end))
+            gdd = sum(min(max(tmean[i] + temperature_offset_c, base), cap) - base for i in range(sow, end))
             deficit = max(0.0, 1.0 - gdd / spec["gdd_required"])
             result[name] = {
                 "index": spec["severity"] * min(1.0, deficit / 0.1),
@@ -89,10 +97,13 @@ def ramp(value: float, absolute: list[float], optimal: list[float]) -> float:
     return 1.0
 
 
-def temperature_suitability(weather: Weather, crop: dict, bounds) -> tuple[float, float]:
-    """EcoCrop temperature suitability over mid-season and late season, and that mean temperature."""
+def temperature_suitability(
+    weather: Weather, crop: dict, bounds, temperature_offset_c: float = 0.0
+) -> tuple[float, float]:
+    """EcoCrop temperature suitability over mid-season and late season, and that mean temperature
+    (daily means moved by `temperature_offset_c`, the field-elevation offset)."""
     _, _, b2, _, end = bounds
-    values = weather.tmean[b2:end]
+    values = [value + temperature_offset_c for value in weather.tmean[b2:end]]
     mean = sum(values) / len(values)
     return ramp(mean, crop["ecocrop"]["tabs"], crop["ecocrop"]["topt"]), mean
 

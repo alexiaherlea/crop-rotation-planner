@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import threading
+from collections import OrderedDict
 
 import httpx
 
@@ -74,6 +76,34 @@ def _cache_key(latitude: float, longitude: float) -> str:
     )
 
 
+# Centre elevations of recently processed neighbourhoods (public SRTM data only), so the
+# data service can report the point elevation without changing what the slope functions
+# return. Bounded and process-local; a miss simply means "unknown".
+_CENTRE_ELEVATIONS: "OrderedDict[tuple[float, float], float]" = OrderedDict()
+_CENTRE_LOCK = threading.Lock()
+_CENTRE_LIMIT = 256
+
+
+def _remember_centre(latitude: float, longitude: float, payload: dict) -> None:
+    """Record the centre sample of a neighbourhood already checked by `_payload_slope`."""
+    key = (round(latitude, 6), round(longitude, 6))
+    with _CENTRE_LOCK:
+        _CENTRE_ELEVATIONS[key] = float(payload["results"][4]["elevation"])
+        _CENTRE_ELEVATIONS.move_to_end(key)
+        while len(_CENTRE_ELEVATIONS) > _CENTRE_LIMIT:
+            _CENTRE_ELEVATIONS.popitem(last=False)
+
+
+def point_elevation(latitude: float, longitude: float) -> float | None:
+    """SRTM elevation (m) at the centre of this point's neighbourhood, or None.
+
+    Known only after `fetch_slope`/`fetch_slopes` processed the point in this process
+    (from the provider or the cache); otherwise unknown, never zero.
+    """
+    with _CENTRE_LOCK:
+        return _CENTRE_ELEVATIONS.get((round(latitude, 6), round(longitude, 6)))
+
+
 def _payload_slope(payload: dict, latitude: float) -> tuple[float | None, str | None]:
     if (
         not isinstance(payload, dict)
@@ -124,6 +154,7 @@ def fetch_slopes(
             slope, _ = _payload_slope(cached, latitude)
             if slope is not None:
                 slopes[index] = slope
+                _remember_centre(latitude, longitude, cached)
                 continue
         pending.append((index, latitude, longitude, key))
 
@@ -167,7 +198,7 @@ def fetch_slopes(
                     "erosion risk is not included in the soil score."
                 )
         else:
-            for offset, (index, latitude, _, key) in enumerate(pending):
+            for offset, (index, latitude, longitude, key) in enumerate(pending):
                 result_payload = {
                     "status": "OK",
                     "results": results[offset * 9 : (offset + 1) * 9],
@@ -180,6 +211,7 @@ def fetch_slopes(
                     )
                     continue
                 slopes[index] = slope
+                _remember_centre(latitude, longitude, result_payload)
                 cache.write(key, result_payload)
 
     sources = [SOURCE.copy()] if any(slope is not None for slope in slopes) else []

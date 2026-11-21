@@ -185,6 +185,21 @@ Eurostat and ECB data), check the `PAYMENTS` rates against the new ministerial o
 the diff of `services/engine/fieldshift/evaluator/rules/economics/*.json`, and run the
 engine tests. Method: `docs/agriculture.md` → Financial estimate.
 
+## Refreshing the agroclimatic baseline and fixtures
+
+Rarely, and only on purpose: from `services/engine`, run
+`.venv/Scripts/python tools/build_agroclimate_ro.py baseline --raw-dir <scratch dir>`,
+`... calendars --raw-dir <scratch dir>` and `... fixtures --raw-dir <scratch dir>`. They
+download NASA POWER daily data (2005–2025) for the 24 grid cells inside the southern rule boxes
+and for 17 fixed Romanian test locations, plus SRTM point elevations from OpenTopoData, and
+rewrite `fieldshift/evaluator/rules/agroclimate_baseline_ro.json`,
+`fieldshift/evaluator/rules/regional_calendar_baseline_ro.json` and
+`tests/fixtures/agroclimate_points.json.gz`. The raw directory lets an interrupted run resume.
+Rerun `calendars` whenever the southern calendars or the implemented crop groups change. New
+outputs change the recorded expectations in `tests/test_agroclimate_regions.py` and
+`tests/test_regional_calendars*.py`: review every changed value before updating them.
+Method: `docs/agriculture.md` → Agroclimatic profile, Regional calendars.
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |

@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from . import schedule, scoring, water
+from .agroclimate import load_config as agroclimate_config
+from .agroclimate import temperature_offsets
 from .weather import Weather, build_weather
 
 ROBUST_MEAN_WEIGHT = 0.7
@@ -43,6 +45,7 @@ class _WeatherEntry:
     environment: dict
     weather: Weather | None
     months: list[int] | None
+    temperature_offset_c: float = 0.0  # field elevation; applied by the scoring consumers only
     replay: dict = field(default_factory=dict)
     hazards: dict = field(default_factory=dict)
 
@@ -138,8 +141,10 @@ def _env_sources(environment: dict) -> list[dict]:
     return found
 
 
-def _weather(environment: dict, latitude: float, elevation: float, temp: float, rain: float) -> _WeatherEntry:
-    key = (id(environment), latitude, elevation, temp, rain)
+def _weather(
+    environment: dict, latitude: float, elevation: float, temp: float, rain: float, offset: float = 0.0
+) -> _WeatherEntry:
+    key = (id(environment), latitude, elevation, temp, rain, offset)
     with _cache_lock:
         entry = _weather_cache.get(key)
         if entry is not None and entry.environment is environment:
@@ -149,7 +154,7 @@ def _weather(environment: dict, latitude: float, elevation: float, temp: float, 
     months = None
     if weather is not None:
         months = [(weather.start + timedelta(days=i)).month for i in range(len(weather))]
-    entry = _WeatherEntry(environment, weather, months)
+    entry = _WeatherEntry(environment, weather, months, offset)
     with _cache_lock:
         _weather_cache[key] = entry
         _weather_cache.move_to_end(key)
@@ -231,8 +236,9 @@ def _season_hazards(entry: _WeatherEntry, crop: dict, bounds) -> tuple[dict, flo
     key = (crop["id"], bounds)
     cached = entry.hazards.get(key)
     if cached is None:
-        found = scoring.hazards(entry.weather, entry.months, crop, bounds)
-        temp_suit, _ = scoring.temperature_suitability(entry.weather, crop, bounds)
+        offset = entry.temperature_offset_c
+        found = scoring.hazards(entry.weather, entry.months, crop, bounds, offset)
+        temp_suit, _ = scoring.temperature_suitability(entry.weather, crop, bounds, offset)
         cached = (found, scoring.combined_risk(found), temp_suit)
         entry.hazards[key] = cached
     return cached
@@ -273,14 +279,34 @@ def _calendar_entry(step: schedule.Step, crop: dict, cls: str | None, previous: 
     if previous is not None and cls is not None:
         prev_name = crops[previous]["name"].lower() if previous in crops else previous
         reason += f"; {cls} succession after {prev_name}"
+    source_ids = ["ro-agronomy"]
+    adapted = crop.get("regional_calendar")
+    if adapted:
+        sow, harvest = adapted["shift_days"].get("sowing_start", 0), adapted["shift_days"].get("harvest_start", 0)
+        if adapted.get("not_computed"):
+            reason += "; the calendar could not be adapted to this location's climate, so the provisional southern dates are shown"
+        elif sow or harvest:
+            reason += (
+                f"; dates adapted to this location's climate by thermal time (sowing {_days(sow)}, "
+                f"harvest {_days(harvest)}, relative to the provisional southern calendar)"
+            )
+        else:
+            reason += "; this location's climate matches the provisional southern calendar"
+        source_ids.append("croppilot-thermal-calendar")
     return {
         "crop_id": step.crop_id,
         "crop_name": crop["name"],
         "sowing_window": {"start": step.sow_start.isoformat(), "end": step.sow_end.isoformat()},
         "harvest_window": {"start": step.harvest_start.isoformat(), "end": step.harvest_end.isoformat()},
-        "source_ids": ["ro-agronomy"],
+        "source_ids": source_ids,
         "reason": reason + ".",
     }
+
+
+def _days(shift: int) -> str:
+    if shift == 0:
+        return "unchanged"
+    return f"{abs(shift)} day{'s' if abs(shift) != 1 else ''} {'later' if shift > 0 else 'earlier'}"
 
 
 def _unknown(rotation, reason: str, sources: list[dict], gaps: list[str] | None = None) -> dict:
@@ -421,7 +447,12 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
     elevation = _elevation(environment)
     if elevation is None:
         elevation = 0.0
-    entry = _weather(environment, latitude, elevation, temp, rain)
+    # The replayed weather stays at the grid cell. The field-elevation offset the regional
+    # calendars use (none when either elevation is unknown) is applied only by heat stress (Tmax),
+    # maize maturity heat units and EcoCrop temperature (Tmean); frost stays on the grid Tmin.
+    offsets = temperature_offsets(environment)
+    offset = offsets["central"] if offsets else 0.0
+    entry = _weather(environment, latitude, elevation, temp, rain, offset)
     weather = entry.weather
     rainfed = irrigated_runs = None
     shifts: list[int] = []
@@ -431,6 +462,16 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
         data_gaps += weather.notes
         if _elevation(environment) is None:
             data_gaps.append("Elevation is missing; reference evapotranspiration assumes sea-level air pressure.")
+        if offset:
+            static = _static(environment)
+            assumptions.append(
+                f"Heat stress, maize maturity heat units and the EcoCrop temperature fit use past-season temperatures "
+                f"moved from the NASA POWER grid cell's elevation ({static['elevation_m']:.0f} m) to the field's "
+                f"({static['point_elevation_m']:.0f} m) by {offset:+.2f} °C (lapse rate "
+                f"{agroclimate_config()['lapse_rate']['central_c_per_km']:g} °C/km, a model assumption), as for the "
+                "regional calendars. Frost and winterkill use the grid cell's daily minimum, because cold-air pooling "
+                "in valleys and basins is not modelled; rain and reference evapotranspiration are not adjusted."
+            )
         prefix = tuple(rotation)
         rainfed = _replay(prefix, crops, rules, entry, available_from, soil_in["awc"], False, None)
         if irrigated:
@@ -613,6 +654,52 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
                 f"Winterkill risk for {name} ignores snow cover, which protects winter crops; "
                 "check winter hardiness locally."
             )
+        # A crop whose maturity before the autumn frost the regional calendar could not
+        # establish (set in regional_calendars): climate (temperature fit and hazards by crop
+        # stage) and productivity both assume the crop completes its season in the window, so
+        # they are unknown for the whole rotation rather than scored on that window. Water and
+        # soil do not depend on maturity and stay.
+        unestablished = [c for c in dict.fromkeys(rotation) if crops[c].get("maturity_unestablished")]
+        if unestablished:
+            for cid in unestablished:
+                info = crops[cid]["maturity_unestablished"]
+                share, years = info["maturity_before_autumn_frost_share"], info["years"]
+                if info.get("vegetation_days") is not None:
+                    # Sugar beet has no maturity stage: the warning is about its vegetation period.
+                    data_gaps.append(
+                        f"{crops[cid]['name']}: a complete season is not established for this location (about "
+                        f"{info['vegetation_days']} days from mid-sowing to the end of the harvest window, fewer than "
+                        f"the {info['minimum_vegetation_days']}-day minimum vegetation period), so the climate and "
+                        "productivity scores, which assume the crop completes its season, are not computed for "
+                        "rotations that include it."
+                    )
+                    continue
+                beyond = info.get("harvest_window_beyond_autumn_frost")
+                if beyond:
+                    # Potato: maturity lands near the usual first autumn frost and the window runs past it.
+                    start, end = beyond["harvest_window"]
+                    data_gaps.append(
+                        f"{crops[cid]['name']}: a realistic harvest window is not established for this location (the "
+                        f"adapted window {start} to {end} runs past the usual first autumn frost, "
+                        f"{beyond['median_first_autumn_frost']}, month-day), so the climate and productivity scores, "
+                        "which assume the crop completes its season, are not computed for rotations that include it."
+                    )
+                    continue
+                data_gaps.append(
+                    f"{crops[cid]['name']}: maturity before the first autumn frost is not established for this "
+                    f"location (about {round((share or 0) * years)} of {years} past years for the variety in the provisional "
+                    "southern calendar), so the climate and productivity scores, which assume the crop completes its "
+                    "season, are not computed for rotations that include it."
+                )
+            names = ", ".join(crops[c]["name"].lower() for c in unestablished)
+            text = f"Not computed: maturity of {names} before the autumn frost is not established for this location."
+            if all(crops[c]["maturity_unestablished"].get("vegetation_days") is not None for c in unestablished):
+                text = f"Not computed: a complete season of {names} is not established for this location."
+            criteria["climate"] = _criterion(None, "assumed", text, [])
+            criteria["productivity"] = _criterion(None, "assumed", text, [])
+            for row in replay_rows:
+                row["scores"]["climate"] = None
+                row["scores"]["productivity"] = None
     else:
         for name in ("water", "climate", "productivity"):
             criteria[name] = _criterion(None, "assumed", "Not computed: not enough daily weather data.", [])

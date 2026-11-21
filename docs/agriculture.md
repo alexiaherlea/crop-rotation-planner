@@ -62,6 +62,11 @@ Environmental datasets give regional or modelled context, not field measurements
 
 - One 3×3 SRTM neighbourhood per sample point (about 30 m), Horn slope estimate in percent,
   passed as `static.slope_pct` to the erosion component of the soil score.
+- The neighbourhood's centre elevation at the representative point is kept as
+  `static.point_elevation_m` (absent when SRTM fails). It sets the lapse-rate temperature
+  offset used by the agroclimatic profile and regional calendars (§2) and by three replay
+  scores (§2 Elevation); the replayed weather, ET₀ and its air pressure keep NASA POWER's
+  grid-cell values and `elevation_m`.
 - SRTMGL1 covers 60°S–60°N, including Romania (checked at eight locations).
 - OpenTopoData's public limits are 1 request/s and 1,000/day; samples are batched into one
   request. This suits a prototype, not production-scale traffic.
@@ -132,7 +137,9 @@ months. These explanatory thresholds do not change ranking and are not damage pr
   and calendars are shifted (temperate: sensitive months +1; cool: spring sowing +1 month,
   autumn sowing −1 month, sensitive months +1). These bands are project estimates, not official
   zoning. Such rules carry `region.provisional: true`; the recommender caps confidence at
-  "low" and adds a local check.
+  "low" and adds a local check. Every crop group now has a regional calendar (below), so the
+  band's calendar shifts are replaced for all 15 crops; the band itself still names the region
+  and its provisional flag.
 - Points outside Romania are rejected (422). Elevations above 800 m are disclosed.
 
 **15 crops:** winter wheat, winter barley, winter rapeseed, maize, sunflower, soybean, pea,
@@ -154,6 +161,234 @@ overwinter cereal cover, overwinter rye, short summer cover).
   beans, sugar beet, spring barley, triticale, winter rye, potato); winter-wheat proxies for
   triticale and rye; cover-crop suggestions and timing.
 
+### Agroclimatic profile
+
+Code: `evaluator/agroclimate.py`, parameters `evaluator/rules/agroclimate.json`. The pipeline
+attaches `environment["agroclimate"]` to every computed request. Only the regional calendars
+read it (its elevation offsets and status); it is not part of the API result and does not
+change confidence.
+
+- **Indicators**, per usable calendar year (≥ 98 % of days observed; ≥ 10 years or the point
+  is `unclassified`), summarised as median / 20th / 80th percentile: days and thermal sum
+  above 5 °C, degree days above 10 °C (April–September, capped at 30 °C), dates when the
+  5-day mean temperature first reaches 5 / 8 / 10 °C (from 1 February) and last stays at or
+  above 10 / 5 °C, frost dates (≤ 0 °C and ≤ −2 °C) and the frost-free period, winter
+  minimum, days with Tmax ≥ 32 °C in June–August, precipitation, ET₀, April–September water
+  balance and agricultural-year (September–August) precipitation.
+- **Elevation.** NASA POWER temperature describes the grid cell at its mean elevation.
+  Temperature indicators are moved to the SRTM point elevation at 6.5 °C/km, with a
+  4–7 °C/km range kept as an uncertainty interval (model assumption). Precipitation and ET₀
+  are not adjusted. Without a point elevation the thermal descriptors are `uncertain`. The
+  evaluator replays past seasons on the grid-cell weather as delivered (Tmin, Tmean and Tmax
+  together); the same central offset (`agroclimate.temperature_offsets`) is added only inside
+  three scores: heat stress (Tmax), maize maturity heat units and the EcoCrop temperature fit
+  (Tmean). These feed the climate and productivity criteria and the Survival Mode seasons.
+  Frost and winterkill use the grid-cell Tmin. Raw records are never rewritten, so no offset is
+  applied twice; `climate_context` and `monthly_climate` describe the grid-cell record.
+  Provisional: the 6.5 °C/km rate is an assumption; applying the full offset to Tmean while Tmin
+  is uncorrected is a provisional choice (the Brașov potato check fits half and full offsets);
+  frost uses uncorrected Tmin because night-time minima in valleys and basins follow cold-air
+  pooling rather than a fixed rate. The calendars' frost dates use the offset Tmin, so calendar
+  frost estimates and replay frost assessments are inconsistent (Brașov potato: 0 vs 5 of 20
+  seasons with seedling frost); resolving this needs independent station minima.
+- **Established thresholds** (environmental descriptors only; they do not validate crop
+  calendars or suitability): EU Regulation 1305/2013 Annex III low temperature (≤ 180 days
+  or ≤ 1,500 °C·day above 5 °C), dryness (P/PET ≤ 0.5) and steep slope (≥ 15 %); UNEP (1992)
+  aridity classes from long-term mean P / mean ET₀. FAO-56 ET₀ stands in for PET, so class
+  edges transfer only approximately.
+- **Model assumptions:** the baseline envelope, the 10th–90th percentile range of the
+  indicators over the 24 NASA POWER cells inside the southern rule boxes
+  (`rules/agroclimate_baseline_ro.json`, built by `tools/build_agroclimate_ro.py`). A point
+  is `within`, `cooler` or `warmer`; `beyond_baseline` gives the signed distance outside it per
+  indicator. The southern calendars are unvalidated, so "within" means "similar climate to
+  where the provisional calendars are applied", not "calendars correct here". Also assumed:
+  "near threshold" = within 20 % of an Annex III limit; "near envelope edge" = within one
+  standard error of the point's long-term mean.
+- **Status:** `classified`; `transitional` (near a threshold or envelope edge); `uncertain`
+  (elevation unknown, or the 4–7 °C/km range changes a thermal descriptor); `unclassified`.
+  Every descriptor states its `basis`; `legacy` records the rules actually applied today.
+
+On the 17 real test locations (2005–2025) the descriptors follow the expected gradients:
+the southern plain points lie within the envelope; Transylvania, Moldavia, the Subcarpathians
+and the mountains are cooler; Vatra Dornei is near the low-temperature threshold. Râmnicu
+Sărat sits inside the Bărăgan box yet is cooler than the baseline. With FAO-56 ET₀ the
+Bărăgan, Adamclisi and Danube Delta cells are semi-arid (P/ET₀ < 0.5). These are software
+and consistency checks, not validation against independent agronomic evidence.
+
+### Regional calendars
+
+Code: `evaluator/regional_calendars.py`, parameters `evaluator/rules/regional_calendars.json`,
+thermal-time baseline `evaluator/rules/regional_calendar_baseline_ro.json` (built offline from
+the 24 southern grid cells). Applied by the pipeline after the rules are loaded. Crop groups:
+winter cereals; winter rapeseed; warm-season spring crops (maize, sunflower, soybean, sorghum,
+dry beans); cool-season spring crops (pea, oats, spring barley, sugar beet, potato). All four
+are implemented. When a crop's dates cannot be placed, the calendar the engine used before is
+kept (southern dates in the rule boxes, thermal-band shifts elsewhere).
+
+**Winter cereals** (winter wheat, winter barley, triticale, winter rye). All of it is a model
+assumption on top of the provisional southern calendars, not a sourced regional calendar:
+
+- Harvest dates: the thermal time above 0 °C from 1 January that the southern cells have
+  accumulated by each southern harvest date; the field's date is when it reaches the same
+  amount in its median year (at the lapse-rate-corrected field elevation). The 0 °C base is an
+  assumption: it matches the cardinal temperatures reported for wheat development (Porter and
+  Gawith 1999, read through citing papers) and is applied unverified to the other three cereals.
+- Sowing dates: the thermal time above 0 °C left between each southern sowing date and the end
+  of autumn growth (5-day mean last ≥ 5 °C); the field's date leaves the same amount. The
+  principle that autumn establishment depends on thermal time before dormancy is documented
+  (Kanapickas et al. 2024, Lithuania); no Romanian thermal-time sowing rule was found.
+- A date moves only by the days it lies outside the 10th–90th percentile range of the same
+  date across the southern cells: southern-plain calendars stay unchanged, and dates change
+  continuously with climate, not at the rule-box edges. A cooler point therefore lands a few
+  days (about half the range) before the median thermal time. The lapse-rate range is
+  reported as a shift range.
+- A cereal is climatically unsuitable when its latest harvest thermal time is reached before
+  the first frost after harvest (first frost on or after 1 July of the harvest year; autumn and
+  winter frosts during the normal cycle do not count) in fewer than half of the years (the
+  50 % share is an assumption), or when a sowing or harvest date cannot be placed in more than
+  a third of the years. Every plan with it is infeasible, the crop screen marks it "not
+  recommended" with the reason, and its calendar stays the southern one. It stays in the
+  catalog.
+- Unclassified locations (too little weather) use the southern calendars unchanged; a missing
+  field elevation uses the grid-cell temperature. Both are disclosed as data gaps. The region
+  and its provisional flag are unchanged, so confidence is unchanged.
+
+Effect on the 17 test locations: southern and western plain points unchanged; winter wheat
+in Transylvania and northern Moldavia sown about a week earlier and harvested 8–15 days later
+(Cluj 6–28 July); Brașov harvested 14 July – 6 August instead of the cool band's 25 May –
+15 June; Vatra Dornei 31 July – 26 August. Later harvests move the existing heat hazard
+(which counts heat in the mid and late stages) and the longer season's water need into late
+July, which lowers winter-cereal climate and water scores in cooler regions. The FAO-56 stage
+fractions scaled over the adapted season keep the start of the late stage at a similar thermal
+time (≈ 1,460–1,560 °C·day from 1 January) in all regions. The replay's heat, maturity and
+EcoCrop scores use the same elevation offset (§2 Elevation); remaining difference: the
+calendars' frost dates use the offset minimum temperature, the replay's frost hazards the
+grid-cell minimum. The winter-cereal calendars have not been independently validated in any
+region.
+
+**Winter rapeseed.** Same construction and rules as the winter cereals (harvest and sowing
+anchors, 10th–90th percentile clamp, unsuitability, fallbacks), with a base temperature of
+3 °C, again an assumption: Junk et al. (2024) cite 3 °C as the optimal base for rapeseed
+emergence, and published phenology studies use roughly 0–5 °C. Using 0 °C or 5 °C instead
+moves the test locations' dates by at most 3 days. Effect: southern and western plain points
+unchanged; Transylvania and Moldavia sown 7–13 days earlier (Cluj optimal window 14 August –
+1 September) and harvested 4–12 days later; Brașov sown 12 August – 12 September and harvested
+9–27 July instead of the cool band's 25 July and 20 May; Vatra Dornei sown from 26 July and
+harvested 25 July – 15 August, so the crop occupies the field almost all year. Rapeseed after a
+winter cereal depends on both adapted calendars (at Vatra Dornei the wheat harvest ends after
+the rapeseed optimal window). The elevation inconsistency above applies equally: at Brașov the
+calendar assumes the warmer basin while winterkill and flowering frost are scored on the colder
+grid cell.
+
+**Warm-season spring crops** (maize, sunflower, soybean, sorghum, dry beans). Different
+construction, crop-specific parameters, all model assumptions on the provisional southern
+calendars (`crop_parameters` in the rules file):
+
+| Crop | Base (°C) | Sowing trigger, 5-day mean air (°C) | Basis of the values |
+| --- | --- | --- | --- |
+| Maize | 10, daily mean capped at 30 | 10 | 10/30 corn degree-day method; Turda sowing trials (10 °C soil) |
+| Sunflower | 6 | 7 | Kiniry et al. 1992 (base); Dobrogea sowing study (7 °C soil) |
+| Soybean | 10 | 10 | Common choice, literature 2.5 °C upwards; extension rule of thumb |
+| Sorghum | 10 | 13 | Literature 7–13.5 °C; NSW DPI guidance (13 °C, via a search summary) |
+| Dry beans | 10 | 12 | Literature 8–15 °C; Scarisbrick et al. 1976 (12–13 °C soil, England) |
+
+- Sowing: the window moves by the days the crop's trigger date lies outside the southern
+  cells' range, and never earlier than the shift of the crop's last spring frost at its
+  existing seedling-frost threshold (maize −1, sunflower −4, soybean −1, sorghum +4, dry beans
+  −1 °C). Air temperature stands in for soil temperature.
+- Maturity (the start of the harvest window) follows thermal time from the middle of the
+  adapted optimal sowing window; the harvest window keeps its southern length. Late harvest
+  dates are not thermal-time anchors: above these bases thermal time barely accumulates in
+  October. Soybean maturity depends mainly on day length, so its estimate is the weakest.
+- Varieties: the southern calendar implies one variety. Where it would mature before the first
+  autumn frost in fewer than half of the years, maize uses the existing 1,400 °C·day maturity
+  check as its earliest hybrid. The other four have no stated minimum.
+- Suitability: unsuitable (plans infeasible, crop screen "not recommended") when the sowing
+  trigger is not reached before July in more than a third of the years; for maize, when even
+  the earliest hybrid matures before the frost in fewer than half of the years; for the other
+  four, only when the southern variety would not have matured before the frost in any past year.
+  An unsuitable crop (any crop group) shows no growing-potential score on the crop screen.
+  Otherwise a short season gives a medium-severity warning. Without the field elevation,
+  unsuitability is shown as a warning, never an exclusion.
+- Maturity not established: for a warned crop, every rotation containing it reports climate and
+  productivity as unknown (plan and replayed seasons), because both assume a completed season;
+  water and soil stay. The recommender's existing rules then keep it from ranking on unknown
+  evidence (and from being recommended when less than half of the priority weight can be
+  scored), but a farmer can still get it as the preferred crop, and the crop screen shows it as
+  "uncertain". It is not excluded: INS county statistics show commercial soybean in several
+  Transylvanian and Moldavian counties where the southern variety would not mature in time.
+- When a date cannot be placed, the calendar the engine used before is kept (southern dates in
+  the boxes, thermal-band shifts elsewhere).
+
+Effect on the 17 test locations: southern and western plain points unchanged; Transylvanian
+maize sown 1–3 days later with the earliest hybrid assumed; Suceava maize and sunflower sown
+10–11 days later (late frosts); sunflower and dry beans mature 2–4 weeks later in Transylvania;
+soybean and sorghum keep their previous calendars with a warning in Transylvania; maize is
+unsuitable at Brașov and Vatra Dornei, soybean and sorghum at Brașov, sorghum at Suceava, and
+all five at Vatra Dornei. Warned crops (soybean and sorghum in Transylvania, sorghum at Iași and
+Râmnicu Vâlcea, soybean at Suceava, sunflower and dry beans at Brașov) no longer appear in
+default recommendations at the test locations; they remain available as a preferred crop with
+climate and productivity unknown. The elevation inconsistency above applies to these crops too.
+
+**Cool-season spring crops** (pea, oats, spring barley, sugar beet, potato). Same sowing
+construction as the warm-season crops with early-spring parameters, all model assumptions on
+the provisional southern calendars:
+
+| Crop | Base (°C) | Sowing trigger, 5-day mean air (°C) | Late-frost threshold (°C, existing rule) | Basis of the values |
+| --- | --- | --- | --- | --- |
+| Pea | 0 | 5 | −6 | Bases 0–7 °C reported; Romanian first sowing period, germination from 1–2 °C (Borcean 2013) |
+| Oats | 0 | 5 | none (no rule) | As winter cereals; soil 2–3 °C and rising (BASF România) |
+| Spring barley | 0 | 5 | −4 | As winter barley; germination from 3–4 °C (Borcean 2013) |
+| Sugar beet | — | 5 | −3 | Soil 4–5 °C for 2–3 days (Borcean 2013); 180–220-day vegetation (KWS) |
+| Potato | 2 | 6 | −2 | LINTUL-POTATO base ≈ 2 °C; soil minimum 5–6 °C at 10 cm (Corteva România) |
+
+- Sowing: as for warm-season crops (the window moves by the days the trigger date lies outside
+  the southern cells' range, never earlier than the shift of the last spring frost at the crop's
+  existing seedling-frost threshold). Oats have no seedling-frost rule, so only the trigger
+  applies. Soil workability (snow melt, wet soil) is not modelled. The 5 °C threshold sits at
+  the upper end of the reported soil minima and is the most sensitive parameter: 4 °C or 6 °C
+  move the test locations' sowing by up to 13 days.
+- Maturity (pea, oats, spring barley, potato): thermal time from the middle of the adapted
+  sowing window to the start of the harvest window; the window keeps its southern length. Pea
+  and the spring cereals mature in summer, long before the autumn frost, at every test location.
+  Potato uses the warm-season rules for crops without a stated minimum (warning when the
+  southern variety would mature before the first autumn frost in fewer than half of the years,
+  exclusion when in none).
+- Maturity is not the harvest: frost kills potato foliage, after which tubers stop growing but
+  can still be lifted once the skin has set and before the soil freezes (neither is modelled).
+  The evaluator replays each season up to the middle of the harvest window. When that midpoint
+  falls after the median first autumn frost, the late part of the window has no basis: the dates
+  are kept (no sourced cut-off exists), the crop gets a medium-severity warning and its season is
+  treated as not established (climate and productivity unknown).
+- Sugar beet has no maturity stage: the root grows until lifting and the harvest follows the
+  sugar factories' campaign, so its provisional harvest window is kept everywhere. A
+  thermal-time harvest would have placed it after the autumn frost in most years at Cluj,
+  Târgu Mureș, Brașov and Suceava, all in sugar-beet counties. Instead, fewer than 180 calendar
+  days from the middle of the adapted sowing window to the end of the harvest window give a
+  medium-severity warning (KWS gives 180–220 days; calendar days do not measure warmth).
+  Unsuitable only when the spring does not warm to the trigger before July in more than a third
+  of the years.
+- Warned crops get the same treatment as warned warm-season crops (climate and productivity
+  unknown for rotations containing them); a missing field elevation turns an exclusion into a
+  warning.
+
+Effect on the 17 test locations: southern and western plain points sow on the southern dates
+(harvest within 2 days); Adamclisi oats and the Danube Delta crops sow 1–4 days earlier,
+Timișoara and Oradea sugar beet 3 days later (late frost). Transylvania and Moldavia sow 7–19
+days later (Cluj pea 13 March – 17 April, harvest 23 June – 13 July; Iași sugar beet from
+3 April; Suceava 19 days later) and harvest 4–17 days later. Sugar-beet sowing starts 27 March –
+1 April in Transylvania and Brașov and 3–8 April in Iași and Suceava, close to the published
+"last ten days of March outside the south and west" (Borcean 2013; a comparison, not a
+validation). Brașov sows 12–14 days later than the south, earlier than the cool band's month
+(the calendar uses the lapse-corrected basin temperature; the range across the lapse rate is 9–26
+days). Vatra Dornei sows 31–35 days later and has the only two warnings: sugar beet (171 days)
+and potato, whose southern variety would mature in early October (median 5 October; median
+first frost 10 October; before it in 13 of 21 years at a 2 °C base, 6 of 21 at 4 °C), with a
+harvest window from 1 October
+to 30 November and a replayed season to 31 October; its dates are flagged as not established
+(Brașov, the next closest, has its window midpoint a month before its frost). No cool-season
+crop is excluded at the test locations. The elevation inconsistency above applies.
+
 ---
 
 ## 3. Evaluator
@@ -162,7 +397,8 @@ Code: `services/engine/fieldshift/evaluator/`. `load_rules(location)` returns zo
 (or no crops outside covered zones); `evaluate(rotation, request, environment, rules)` never
 reads `priorities`.
 
-1. **Calendar.** Each crop is placed in the first regional sowing window still open after
+1. **Calendar.** Each crop is placed in the first regional sowing window (adapted to the
+   location for implemented crop groups, see §2) still open after
    the field is free (`available_from` for the first crop, then harvest + 7 days), using the
    optimal window or the late window with a warning. Autumn crops cross the year.
 2. **Rules.** Successor matrix (good / ok / poor / forbidden, with reasons such as white
@@ -514,7 +750,11 @@ Money estimates are not recomputed per season.
 
 ## 7. Assumptions and limitations
 
-**Data.** NASA POWER is grid-cell context (≈ 0.5°), not the field. SoilGrids values are
+**Data.** NASA POWER is grid-cell context (≈ 0.5°), not the field. Its temperatures are moved
+to the field's elevation by a fixed lapse rate (model assumption; in the replay only for heat,
+maize maturity and EcoCrop temperature, never for frost), which ignores basin inversions and
+slope aspect; the 4–7 °C/km range affects the calendars'
+uncertainty but not the replayed scores. SoilGrids values are
 modelled pedotransfer estimates, not measurements. Slope is a point-neighbourhood estimate.
 Boundary sampling is sparse (≤ 3 points). Land cover is a 2021 classification. Effective
 rainfall partition and runoff are not modelled; validate them against independent observations
@@ -522,7 +762,8 @@ before adding a runoff estimate. Dense parcel-wide raster statistics are future 
 OpenTopoData public limits do not support production traffic.
 
 **Evaluation.** Calendars, successions, thresholds, soil weights and yield factors await
-agronomist review; outside the southern plains rules are provisional thermal-band shifts.
+agronomist review; outside the southern plains, calendars are thermal-time adaptations of the
+provisional southern calendars (§2, "Regional calendars"), not validated regional calendars.
 Water and climate scores are correlated, not independent predictions. The soil score is a
 structural proxy (families, legumes, cover months, residues, erosion), not a fertility model.
 No flooding, waterlogging or erosion events are modelled; heavy-rain days are observed weather

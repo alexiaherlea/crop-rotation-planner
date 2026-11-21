@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from ..geography import field_sample_points
 from . import soil as soil_service
+from . import terrain
 from .climate import climate_context
 from .daily import clean_daily
 from .indicators import monthly_temperature_summary
@@ -216,6 +217,12 @@ def build_environment(request: dict) -> dict:
     slope_pct = _mean(valid_slopes)
     if slope_pct is not None:
         static["slope_pct"] = slope_pct
+    # SRTM elevation at the representative point (centre of its slope neighbourhood). It only
+    # describes how far the field lies above or below the NASA POWER grid cell
+    # (`elevation_m`, which still drives ET0). Absent when SRTM did not answer.
+    point_elevation_m = terrain.point_elevation(latitude, longitude)
+    if point_elevation_m is not None:
+        static["point_elevation_m"] = round(point_elevation_m, 1)
     if field_boundary:
         if len(valid_slopes) < len(sample_points):
             data_gaps.append(
