@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from . import schedule, scoring, water
+from .agroclimate import load_config as agroclimate_config
+from .agroclimate import temperature_offsets
 from .weather import Weather, build_weather
 
 ROBUST_MEAN_WEIGHT = 0.7
@@ -43,6 +45,7 @@ class _WeatherEntry:
     environment: dict
     weather: Weather | None
     months: list[int] | None
+    temperature_offset_c: float = 0.0  # field elevation; applied by the scoring consumers only
     replay: dict = field(default_factory=dict)
     hazards: dict = field(default_factory=dict)
 
@@ -138,8 +141,10 @@ def _env_sources(environment: dict) -> list[dict]:
     return found
 
 
-def _weather(environment: dict, latitude: float, elevation: float, temp: float, rain: float) -> _WeatherEntry:
-    key = (id(environment), latitude, elevation, temp, rain)
+def _weather(
+    environment: dict, latitude: float, elevation: float, temp: float, rain: float, offset: float = 0.0
+) -> _WeatherEntry:
+    key = (id(environment), latitude, elevation, temp, rain, offset)
     with _cache_lock:
         entry = _weather_cache.get(key)
         if entry is not None and entry.environment is environment:
@@ -149,7 +154,7 @@ def _weather(environment: dict, latitude: float, elevation: float, temp: float, 
     months = None
     if weather is not None:
         months = [(weather.start + timedelta(days=i)).month for i in range(len(weather))]
-    entry = _WeatherEntry(environment, weather, months)
+    entry = _WeatherEntry(environment, weather, months, offset)
     with _cache_lock:
         _weather_cache[key] = entry
         _weather_cache.move_to_end(key)
@@ -231,8 +236,9 @@ def _season_hazards(entry: _WeatherEntry, crop: dict, bounds) -> tuple[dict, flo
     key = (crop["id"], bounds)
     cached = entry.hazards.get(key)
     if cached is None:
-        found = scoring.hazards(entry.weather, entry.months, crop, bounds)
-        temp_suit, _ = scoring.temperature_suitability(entry.weather, crop, bounds)
+        offset = entry.temperature_offset_c
+        found = scoring.hazards(entry.weather, entry.months, crop, bounds, offset)
+        temp_suit, _ = scoring.temperature_suitability(entry.weather, crop, bounds, offset)
         cached = (found, scoring.combined_risk(found), temp_suit)
         entry.hazards[key] = cached
     return cached
@@ -441,7 +447,12 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
     elevation = _elevation(environment)
     if elevation is None:
         elevation = 0.0
-    entry = _weather(environment, latitude, elevation, temp, rain)
+    # The replayed weather stays at the grid cell. The field-elevation offset the regional
+    # calendars use (none when either elevation is unknown) is applied only by heat stress (Tmax),
+    # maize maturity heat units and EcoCrop temperature (Tmean); frost stays on the grid Tmin.
+    offsets = temperature_offsets(environment)
+    offset = offsets["central"] if offsets else 0.0
+    entry = _weather(environment, latitude, elevation, temp, rain, offset)
     weather = entry.weather
     rainfed = irrigated_runs = None
     shifts: list[int] = []
@@ -451,6 +462,16 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
         data_gaps += weather.notes
         if _elevation(environment) is None:
             data_gaps.append("Elevation is missing; reference evapotranspiration assumes sea-level air pressure.")
+        if offset:
+            static = _static(environment)
+            assumptions.append(
+                f"Heat stress, maize maturity heat units and the EcoCrop temperature fit use past-season temperatures "
+                f"moved from the NASA POWER grid cell's elevation ({static['elevation_m']:.0f} m) to the field's "
+                f"({static['point_elevation_m']:.0f} m) by {offset:+.2f} °C (lapse rate "
+                f"{agroclimate_config()['lapse_rate']['central_c_per_km']:g} °C/km, a model assumption), as for the "
+                "regional calendars. Frost and winterkill use the grid cell's daily minimum, because cold-air pooling "
+                "in valleys and basins is not modelled; rain and reference evapotranspiration are not adjusted."
+            )
         prefix = tuple(rotation)
         rainfed = _replay(prefix, crops, rules, entry, available_from, soil_in["awc"], False, None)
         if irrigated:

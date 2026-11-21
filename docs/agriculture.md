@@ -63,8 +63,10 @@ Environmental datasets give regional or modelled context, not field measurements
 - One 3×3 SRTM neighbourhood per sample point (about 30 m), Horn slope estimate in percent,
   passed as `static.slope_pct` to the erosion component of the soil score.
 - The neighbourhood's centre elevation at the representative point is kept as
-  `static.point_elevation_m` (absent when SRTM fails). It is used only by the agroclimatic
-  profile (§2); ET₀ and the evaluator keep NASA POWER's grid-cell `elevation_m`.
+  `static.point_elevation_m` (absent when SRTM fails). It sets the lapse-rate temperature
+  offset used by the agroclimatic profile and regional calendars (§2) and by three replay
+  scores (§2 Elevation); the replayed weather, ET₀ and its air pressure keep NASA POWER's
+  grid-cell values and `elevation_m`.
 - SRTMGL1 covers 60°S–60°N, including Romania (checked at eight locations).
 - OpenTopoData's public limits are 1 request/s and 1,000/day; samples are batched into one
   request. This suits a prototype, not production-scale traffic.
@@ -176,7 +178,19 @@ change confidence.
 - **Elevation.** NASA POWER temperature describes the grid cell at its mean elevation.
   Temperature indicators are moved to the SRTM point elevation at 6.5 °C/km, with a
   4–7 °C/km range kept as an uncertainty interval (model assumption). Precipitation and ET₀
-  are not adjusted. Without a point elevation the thermal descriptors are `uncertain`.
+  are not adjusted. Without a point elevation the thermal descriptors are `uncertain`. The
+  evaluator replays past seasons on the grid-cell weather as delivered (Tmin, Tmean and Tmax
+  together); the same central offset (`agroclimate.temperature_offsets`) is added only inside
+  three scores: heat stress (Tmax), maize maturity heat units and the EcoCrop temperature fit
+  (Tmean). These feed the climate and productivity criteria and the Survival Mode seasons.
+  Frost and winterkill use the grid-cell Tmin. Raw records are never rewritten, so no offset is
+  applied twice; `climate_context` and `monthly_climate` describe the grid-cell record.
+  Provisional: the 6.5 °C/km rate is an assumption; applying the full offset to Tmean while Tmin
+  is uncorrected is a provisional choice (the Brașov potato check fits half and full offsets);
+  frost uses uncorrected Tmin because night-time minima in valleys and basins follow cold-air
+  pooling rather than a fixed rate. The calendars' frost dates use the offset Tmin, so calendar
+  frost estimates and replay frost assessments are inconsistent (Brașov potato: 0 vs 5 of 20
+  seasons with seedling frost); resolving this needs independent station minima.
 - **Established thresholds** (environmental descriptors only; they do not validate crop
   calendars or suitability): EU Regulation 1305/2013 Annex III low temperature (≤ 180 days
   or ≤ 1,500 °C·day above 5 °C), dryness (P/PET ≤ 0.5) and steep slope (≥ 15 %); UNEP (1992)
@@ -246,10 +260,10 @@ in Transylvania and northern Moldavia sown about a week earlier and harvested 8�
 (which counts heat in the mid and late stages) and the longer season's water need into late
 July, which lowers winter-cereal climate and water scores in cooler regions. The FAO-56 stage
 fractions scaled over the adapted season keep the start of the late stage at a similar thermal
-time (≈ 1,460–1,560 °C·day from 1 January) in all regions. Known inconsistency: calendars use
-lapse-rate-corrected temperatures, while the replay (hazards, water balance) still uses the
-NASA POWER grid-cell temperatures; the gap is under 1 °C at most farmland test points but
-3.1 °C at Brașov. The winter-cereal calendars have not been independently validated in any
+time (≈ 1,460–1,560 °C·day from 1 January) in all regions. The replay's heat, maturity and
+EcoCrop scores use the same elevation offset (§2 Elevation); remaining difference: the
+calendars' frost dates use the offset minimum temperature, the replay's frost hazards the
+grid-cell minimum. The winter-cereal calendars have not been independently validated in any
 region.
 
 **Winter rapeseed.** Same construction and rules as the winter cereals (harvest and sowing
@@ -735,7 +749,11 @@ Money estimates are not recomputed per season.
 
 ## 7. Assumptions and limitations
 
-**Data.** NASA POWER is grid-cell context (≈ 0.5°), not the field. SoilGrids values are
+**Data.** NASA POWER is grid-cell context (≈ 0.5°), not the field. Its temperatures are moved
+to the field's elevation by a fixed lapse rate (model assumption; in the replay only for heat,
+maize maturity and EcoCrop temperature, never for frost), which ignores basin inversions and
+slope aspect; the 4–7 °C/km range affects the calendars'
+uncertainty but not the replayed scores. SoilGrids values are
 modelled pedotransfer estimates, not measurements. Slope is a point-neighbourhood estimate.
 Boundary sampling is sparse (≤ 3 points). Land cover is a 2021 classification. Effective
 rainfall partition and runoff are not modelled; validate them against independent observations

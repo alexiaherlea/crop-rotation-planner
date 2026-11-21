@@ -83,8 +83,7 @@ validation.**
 7. **Misleading comparisons to avoid.** Counting `not_independent` records; treating the
    southern-window overlap as model skill when the unshifted southern calendar would agree equally
    (always report the southern baseline alongside); reading county INS presence as field
-   suitability; treating Survival Mode replay (uncorrected grid temperatures) as checked by
-   calendar records.
+   suitability; treating Survival Mode replay as checked by calendar records.
 
 ## Runner (Milestone 4B)
 
@@ -129,7 +128,9 @@ Independent date comparisons, by kind (never pooled):
 - **Potato, Brașov.** Observed planting and harvest (2020, 2021) lie inside the regional windows.
   From the actual planting dates the southern variety's requirement is reached 31 Aug / 11 Sep
   with elevation-corrected temperatures (harvests 20 and 23 days later), but 6 Oct / never with
-  the uncorrected grid-cell temperatures used by the historical replay.
+  the uncorrected grid-cell temperatures (since Milestone 4C.1 the replay's heat, maturity and
+  EcoCrop scores apply the offset; frost does not — `agriculture.md` §2 Elevation). The check
+  fits a half offset equally well, so it supports correcting Tmean, not the full value.
 - **Not testable.** Moldavia (Secuieni wheat and sugar beet), sunflower (national advice only),
   maize (consistency check only), winter barley, triticale, winter rye, oats, dry beans, and every
   region without a reference (Oltenia, Dobrogea, Danube Delta, Subcarpathians, Suceava, Vatra

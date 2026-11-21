@@ -564,6 +564,13 @@ def _offsets(config: dict, cell: float | None, point: float | None) -> dict | No
     }
 
 
+def temperature_offsets(environment: dict, config: dict | None = None) -> dict | None:
+    """Offsets (°C; central, low, high) that move the grid cell's temperatures to the field's
+    elevation, or None when either elevation is unknown. The single source for the regional
+    calendars (through the profile) and the evaluator's replay of past seasons."""
+    return _offsets(config or load_config(), _cell_elevation(environment), _point_elevation(environment))
+
+
 def _thermal_descriptors(summary: dict, yearly: list[dict], config: dict, baseline: dict | None) -> tuple[dict, dict]:
     return low_temperature(summary, yearly, config), baseline_position(summary, yearly, config, baseline)
 
@@ -625,7 +632,7 @@ def agroclimate_profile(environment: dict, location: dict) -> dict:
         )
         return profile
 
-    offsets = _offsets(config, cell, point)
+    offsets = temperature_offsets(environment, config)
     profile["elevation"]["temperature_offset_c"] = offsets
     if offsets is None:
         central, variants = base, []
