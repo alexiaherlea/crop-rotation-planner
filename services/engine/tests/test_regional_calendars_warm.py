@@ -328,8 +328,9 @@ WARNED = {
 
 def test_maturity_not_established_is_flagged_exactly_for_warned_crops():
     for key in _points():
-        flagged = {c["id"] for c in adapted(key)["crops"] if c.get("maturity_unestablished")}
-        warned = {c["id"] for c in adapted(key)["crops"] if c.get("climate_warning")}
+        # Warm-season crops only; cool-season flags are tested in test_regional_calendars_cool.py.
+        flagged = {c["id"] for c in adapted(key)["crops"] if c.get("maturity_unestablished") and c["id"] in WARM}
+        warned = {c["id"] for c in adapted(key)["crops"] if c.get("climate_warning") and c["id"] in WARM}
         assert flagged == warned == WARNED.get(key, set()), key
         for crop_id in flagged:
             found = warm(key, crop_id)

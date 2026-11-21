@@ -15,7 +15,7 @@ per-cell medians and the 10th / 50th / 90th percentile across cells. The envelop
 the climate where the provisional southern calendars are applied unshifted today. It is
 not a validation of those calendars.
 
-`calendars` uses the same cells to convert every provisional southern sowing and harvest date
+`calendars` uses the same cells to convert the provisional southern sowing and harvest dates
 of the implemented crop groups (`regional_calendars.json`) into the thermal time it
 represents, and writes `fieldshift/evaluator/rules/regional_calendar_baseline_ro.json`.
 Rerun it whenever `ro_south.json` calendars or the implemented groups change.
@@ -174,26 +174,28 @@ def build_baseline(raw_dir: Path) -> None:
     print(f"wrote {BASELINE_OUT}")
 
 
-def _warm_season_baseline(crop: dict, config: dict, climates_for, envelope) -> dict:
-    """Southern-cell references for one warm-season crop.
+def _spring_baseline(crop: dict, config: dict, climates_for, envelope, method: str) -> dict:
+    """Southern-cell references for one spring crop (warm- or cool-season method).
 
     `sowing_trigger` and `late_frost`: the 10th–90th percentile range across cells of each
     cell's median trigger date and median last-frost date. Harvest anchors: thermal time from
     the middle of the southern optimal sowing window to each southern harvest date (median
-    across cells) and the range of the dates on which the cells reach it.
+    across cells) and the range of the dates on which the cells reach it. A crop without a
+    seedling-frost rule (oats) has no `late_frost`; a crop that keeps its provisional harvest
+    campaign (sugar beet) has no `harvest_start` anchor and no base temperature.
     """
     params = config["crop_parameters"][crop["id"]]
     base_c, cap_c = regional_calendars.crop_thermal_parameters(config, crop["id"])
+    campaign = regional_calendars.harvest_anchor(config, crop["id"]) == regional_calendars.CAMPAIGN
     trigger_c = params["sowing_trigger_c"]["value"]
-    frost_c = crop["hazards"]["seedling_frost"]["tmin_c"]
+    frost_c = regional_calendars.seedling_frost_threshold(crop)
     climates = climates_for(base_c, cap_c)
     triggers = [regional_calendars.median_date([c.trigger(y, trigger_c) for y in c.years]) for c in climates]
-    frosts = [float(statistics.median(c.last_frost(y, frost_c) for y in c.years)) for c in climates]
     known_triggers = [t for t in triggers if t is not None]
     start = regional_calendars.sowing_midpoint(crop)
     entry = {
-        "method": regional_calendars.WARM_METHOD,
-        "base_temperature_c": base_c,
+        "method": method,
+        "base_temperature_c": None if campaign else base_c,
         "upper_cutoff_c": cap_c,
         "sowing_midpoint_doy": start,
         "sowing_trigger": {
@@ -202,18 +204,23 @@ def _warm_season_baseline(crop: dict, config: dict, climates_for, envelope) -> d
             "cells_reaching": len(known_triggers),
             "envelope": envelope(known_triggers),
         },
-        "late_frost": {
+    }
+    if frost_c is not None:
+        frosts = [float(statistics.median(c.last_frost(y, frost_c) for y in c.years)) for c in climates]
+        entry["late_frost"] = {
             "threshold_c": frost_c,
             "unit": "day of year (last minimum ≤ threshold before 1 July; 0 = none)",
             "envelope": envelope(frosts),
-        },
-    }
+        }
     # Only maturity (the harvest-window start) is anchored by thermal time: late harvest dates
     # sit where thermal time above these bases barely accumulates, and reflect drying and
     # logistics more than crop development. The window keeps its southern length.
     entry["harvest_window_days"] = regional_calendars.doy_of(crop["harvest"]["end"]) - regional_calendars.doy_of(
         crop["harvest"]["start"]
     )
+    if campaign:
+        entry["harvest_anchor"] = regional_calendars.CAMPAIGN
+        return entry
     for key in ("start",):
         month_day = crop["harvest"][key]
         per_cell = [
@@ -272,8 +279,8 @@ def build_calendar_baseline(raw_dir: Path) -> None:
     crops = {}
     for crop_id, crop_method in targets.items():
         crop = south[crop_id]
-        if crop_method == regional_calendars.WARM_METHOD:
-            crops[crop_id] = _warm_season_baseline(crop, config, climates_for, envelope)
+        if crop_method in regional_calendars.SPRING_METHODS:
+            crops[crop_id] = _spring_baseline(crop, config, climates_for, envelope, crop_method)
             continue
         base_c = config["methods"][crop_method]["base_temperature_c"]["value"]
         climates = climates_for(base_c)

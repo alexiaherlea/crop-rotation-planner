@@ -643,14 +643,37 @@ def evaluate(rotation: list[str], request: dict, environment: dict, rules: dict)
             for cid in unestablished:
                 info = crops[cid]["maturity_unestablished"]
                 share, years = info["maturity_before_autumn_frost_share"], info["years"]
+                if info.get("vegetation_days") is not None:
+                    # Sugar beet has no maturity stage: the warning is about its vegetation period.
+                    data_gaps.append(
+                        f"{crops[cid]['name']}: a complete season is not established for this location (about "
+                        f"{info['vegetation_days']} days from mid-sowing to the end of the harvest window, fewer than "
+                        f"the {info['minimum_vegetation_days']}-day minimum vegetation period), so the climate and "
+                        "productivity scores, which assume the crop completes its season, are not computed for "
+                        "rotations that include it."
+                    )
+                    continue
+                beyond = info.get("harvest_window_beyond_autumn_frost")
+                if beyond:
+                    # Potato: maturity lands near the usual first autumn frost and the window runs past it.
+                    start, end = beyond["harvest_window"]
+                    data_gaps.append(
+                        f"{crops[cid]['name']}: a realistic harvest window is not established for this location (the "
+                        f"adapted window {start} to {end} runs past the usual first autumn frost, "
+                        f"{beyond['median_first_autumn_frost']}, month-day), so the climate and productivity scores, "
+                        "which assume the crop completes its season, are not computed for rotations that include it."
+                    )
+                    continue
                 data_gaps.append(
                     f"{crops[cid]['name']}: maturity before the first autumn frost is not established for this "
-                    f"location (about {round(share * years)} of {years} past years for the variety in the provisional "
+                    f"location (about {round((share or 0) * years)} of {years} past years for the variety in the provisional "
                     "southern calendar), so the climate and productivity scores, which assume the crop completes its "
                     "season, are not computed for rotations that include it."
                 )
             names = ", ".join(crops[c]["name"].lower() for c in unestablished)
             text = f"Not computed: maturity of {names} before the autumn frost is not established for this location."
+            if all(crops[c]["maturity_unestablished"].get("vegetation_days") is not None for c in unestablished):
+                text = f"Not computed: a complete season of {names} is not established for this location."
             criteria["climate"] = _criterion(None, "assumed", text, [])
             criteria["productivity"] = _criterion(None, "assumed", text, [])
             for row in replay_rows:

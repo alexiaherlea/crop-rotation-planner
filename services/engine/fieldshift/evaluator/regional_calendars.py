@@ -21,6 +21,12 @@ base 0 °C) and winter rapeseed (base 3 °C) — use the same construction:
   at least half of the years is climatically unsuitable: it stays in the catalog and every
   plan containing it is infeasible with that reason.
 
+Spring-sown crops — warm-season (maize, sunflower, soybean, sorghum, dry beans) and
+cool-season (pea, oats, spring barley, sugar beet, potato) — move their sowing window by a
+spring temperature trigger and, never earlier, by the crop's last spring frost, and their
+maturity by thermal time from sowing (sugar beet keeps its provisional harvest campaign); see
+`warm_season_calendar` and `cool_season_calendar`.
+
 All of this is a model assumption on top of provisional calendars, not a validated regional
 calendar. The region, its provisional flag and therefore confidence are left unchanged.
 """
@@ -50,6 +56,11 @@ REFERENCE_YEAR = 2001  # non-leap year for converting day-of-year to month-day
 WINTER_METHODS = ("winter_cereal_thermal_time", "winter_rapeseed_thermal_time")
 # Warm-season spring crops: spring-warming and late-frost sowing, thermal time from sowing.
 WARM_METHOD = "warm_season_thermal_time"
+# Cool-season spring crops: same sowing construction with early-spring triggers; maturity by
+# thermal time from sowing, except sugar beet, which keeps its provisional harvest campaign.
+COOL_METHOD = "cool_season_thermal_time"
+SPRING_METHODS = (WARM_METHOD, COOL_METHOD)
+CAMPAIGN = "provisional_campaign"
 
 
 @lru_cache(maxsize=1)
@@ -342,10 +353,28 @@ def winter_crop_calendar(
 
 
 def crop_thermal_parameters(config: dict, crop_id: str) -> tuple[float, float | None]:
-    """(base temperature, upper cut-off or None) for a warm-season crop."""
+    """(base temperature, upper cut-off or None) for a spring crop.
+
+    A crop without a base temperature (sugar beet: no thermal-time anchor) gets 0 °C; its
+    Climate then only serves the sowing trigger and the frost dates, which do not depend on it.
+    """
     params = config["crop_parameters"][crop_id]
     cap = params.get("upper_cutoff_c")
-    return params["base_temperature_c"]["value"], (cap["value"] if cap else None)
+    base = params.get("base_temperature_c")
+    return (base["value"] if base else 0.0), (cap["value"] if cap else None)
+
+
+def harvest_anchor(config: dict, crop_id: str) -> str:
+    """'thermal_time_from_sowing', or 'provisional_campaign' for a crop whose harvest window is
+    kept as in the provisional calendar (sugar beet)."""
+    spec = config["crop_parameters"][crop_id].get("harvest_anchor")
+    return spec["value"] if spec else "thermal_time_from_sowing"
+
+
+def seedling_frost_threshold(crop: dict) -> float | None:
+    """The crop's existing seedling-frost threshold, or None without such a rule (oats)."""
+    spec = (crop.get("hazards") or {}).get("seedling_frost")
+    return spec["tmin_c"] if spec else None
 
 
 def sowing_midpoint(crop: dict) -> int:
@@ -393,19 +422,28 @@ def _maturity_share(climate: Climate, start: int, requirement: float) -> int:
 
 
 def _warm_season_shifts(
-    crop: dict, climate: Climate, entry: dict, trigger_c: float, frost_c: float, requirement: float
+    crop: dict, climate: Climate, entry: dict, trigger_c: float, frost_c: float | None, requirement: float | None
 ) -> dict:
-    """Sowing and maturity shifts (days) of one warm-season crop in one climate variant."""
+    """Sowing and maturity shifts (days) of one spring crop in one climate variant.
+
+    `frost_c` None: no seedling-frost rule, only the temperature trigger moves sowing.
+    `requirement` None: no maturity anchor, the harvest window is not moved.
+    """
     result = {"missing": [], "sow_shift": None, "harvest_shift": None, "warming": None, "late_frost": None}
     trigger = median_date([climate.trigger(y, trigger_c) for y in climate.years])
     if trigger is None:
         result["missing"].append("sowing trigger")
         return result
-    frost = float(statistics.median(climate.last_frost(y, frost_c) for y in climate.years))
     warming = _clamp_shift(trigger, entry["sowing_trigger"]["envelope"])
-    late_frost = _clamp_shift(frost, entry["late_frost"]["envelope"])
-    sow_shift = max(warming, late_frost)
+    late_frost = None
+    if frost_c is not None:
+        frost = float(statistics.median(climate.last_frost(y, frost_c) for y in climate.years))
+        late_frost = _clamp_shift(frost, entry["late_frost"]["envelope"])
+    sow_shift = warming if late_frost is None else max(warming, late_frost)
     result.update({"sow_shift": sow_shift, "warming": warming, "late_frost": late_frost})
+    if requirement is None:
+        result["harvest_shift"] = 0
+        return result
     start = sowing_midpoint(crop) + sow_shift
     reached = median_late([climate.reached_from(y, start, requirement) for y in climate.years])
     if reached is None:
@@ -537,6 +575,157 @@ def warm_season_calendar(
     }
 
 
+def cool_season_calendar(
+    crop: dict, climates: dict[str, Climate], baseline: dict, config: dict, previous: dict | None = None
+) -> dict:
+    """Adjusted calendar fields and evidence for one cool-season spring crop at one point.
+
+    Sowing: as for warm-season crops (early-spring temperature trigger; never earlier than the
+    shift of the last spring frost at the crop's existing seedling-frost threshold; oats have
+    none). Pea, oats, spring barley and potato: maturity (harvest-window start) by thermal time
+    from the adapted sowing midpoint, window kept at its southern length, and the warm-season
+    rules for crops without a stated minimum maturity (warning when the southern variety matures
+    before the autumn frost in fewer than half of the years, exclusion when in none). Sugar
+    beet: no maturity stage; its provisional harvest campaign is kept, and a season shorter than
+    its minimum vegetation period gives a warning.
+    """
+    entry = baseline["crops"][crop["id"]]
+    params = config["crop_parameters"][crop["id"]]
+    trigger_c = params["sowing_trigger_c"]["value"]
+    frost_c = seedling_frost_threshold(crop)
+    base_c, cap_c = crop_thermal_parameters(config, crop["id"])
+    campaign = harvest_anchor(config, crop["id"]) == CAMPAIGN
+    rule = config["methods"][COOL_METHOD]["maturity_before_autumn_frost"]
+    requirement = None if campaign else entry["harvest_start"]["requirement"]
+    climate = climates["central"]
+    years = len(climate.years)
+
+    central = _warm_season_shifts(crop, climate, entry, trigger_c, frost_c, requirement)
+    missing = list(central["missing"])
+    in_time, share, vegetation_days, minimum_days = 0, None, None, None
+    if central["sow_shift"] is not None:
+        start = sowing_midpoint(crop) + central["sow_shift"]
+        if campaign:
+            minimum_days = params["minimum_vegetation_days"]["value"]
+            vegetation_days = doy_of(crop["harvest"]["end"]) - start
+            if doy_of(crop["sowing"]["latest"]) + central["sow_shift"] >= doy_of(crop["harvest"]["start"]):
+                missing.append("sowing before harvest")
+        else:
+            in_time = _maturity_share(climate, start, requirement)
+            share = in_time / years if years else 0.0
+
+    sowing, harvest = dict(crop["sowing"]), dict(crop["harvest"])
+    shifts, ranges = {}, {}
+    if not missing:
+        for key in SOWING_KEYS:
+            shifts[f"sowing_{key}"] = central["sow_shift"]
+            sowing[key] = month_day_of(doy_of(crop["sowing"][key]) + central["sow_shift"])
+        for key in HARVEST_KEYS:  # the window keeps its southern length (sugar beet: its dates)
+            shifts[f"harvest_{key}"] = central["harvest_shift"]
+            harvest[key] = month_day_of(doy_of(crop["harvest"][key]) + central["harvest_shift"])
+        variants = [
+            _warm_season_shifts(crop, climates[n], entry, trigger_c, frost_c, requirement)
+            for n in ("low", "high") if n in climates
+        ]
+        variants = [v for v in variants if not v["missing"]]
+        if variants:
+            sow = [v["sow_shift"] for v in variants] + [central["sow_shift"]]
+            har = [v["harvest_shift"] for v in variants] + [central["harvest_shift"]]
+            for key in SOWING_KEYS:
+                ranges[f"sowing_{key}"] = [min(sow), max(sow)]
+            for key in HARVEST_KEYS:
+                ranges[f"harvest_{key}"] = [min(har), max(har)]
+
+    # Season past the autumn frost (thermal-anchor crops). The window keeps its southern length
+    # after maturity; the evaluator replays each season up to the window's midpoint. Where that
+    # midpoint falls after the median first autumn frost (≤ 0 °C), the replayed season runs past
+    # the frost that ends foliage growth in a typical year, and the late part of the window has
+    # no basis (lifting depends on weather and soil freezing, which are not modelled). No date is
+    # cut: the dates stay, are flagged, and the season is treated as not established.
+    frost_median = harvest_midpoint = None
+    beyond_frost = False
+    if not missing and not campaign:
+        frost_median = median_late([climate.autumn_frost[y] for y in climate.years])
+        harvest_midpoint = (doy_of(harvest["start"]) + doy_of(harvest["end"])) / 2
+        beyond_frost = frost_median is not None and harvest_midpoint > frost_median
+
+    unsuitable = warning = None
+    if "sowing trigger" in missing:
+        unsuitable = (
+            f"{crop['name']} is climatically unsuitable here: in more than a third of the past {years} years the "
+            f"spring does not warm to its sowing temperature ({trigger_c:g} °C, 5-day mean) before July "
+            "(thermal-time estimate)."
+        )
+    elif "sowing before harvest" in missing:
+        unsuitable = (
+            f"{crop['name']} is climatically unsuitable here: the spring warms so late that its sowing window would "
+            "reach the start of its harvest window (thermal-time estimate)."
+        )
+    elif campaign and vegetation_days < minimum_days:
+        warning = (
+            f"{crop['name']}: from the middle of its adapted sowing window to the end of the provisional harvest "
+            f"window there are only {vegetation_days} days here, fewer than the {minimum_days}-day minimum vegetation "
+            "period given for the crop; whether it reaches a worthwhile yield is not known to this model "
+            "(thermal-time estimate)."
+        )
+    elif not campaign and in_time == 0:
+        unsuitable = (
+            f"{crop['name']} is climatically unsuitable here: the variety assumed by the provisional southern "
+            f"calendar would not have reached maturity before the first autumn frost in any of the past {years} "
+            "years (thermal-time estimate)."
+        )
+    elif not campaign and (missing or share < rule["min_share_of_years"]):
+        warning = (
+            f"{crop['name']}: the variety assumed by the provisional southern calendar would reach maturity before "
+            f"the first autumn frost in only {in_time} of {years} past years here; an earlier-maturing variety "
+            "would be needed, and whether one fits is not known to this model (thermal-time estimate)."
+        )
+    elif beyond_frost:
+        warning = (
+            f"{crop['name']}: the variety assumed by the provisional southern calendar would mature here only around "
+            f"{harvest['start']} (month-day), close to the usual first autumn frost ({month_day_of(int(frost_median))}), "
+            f"and its harvest window ({harvest['start']} to {harvest['end']}) runs well past that frost; a realistic "
+            "harvest window and a complete season are not established by this model, and earlier-maturing varieties "
+            "are normally grown in such climates (thermal-time estimate)."
+        )
+    if missing:
+        # No consistent adapted window: keep the calendar the engine used before.
+        fallback = previous or crop
+        sowing, harvest, shifts, ranges = dict(fallback["sowing"]), dict(fallback["harvest"]), {}, {}
+    cited = [i for section in params.values() for i in section.get("source_ids", [])]
+    return {
+        "sowing": sowing,
+        "harvest": harvest,
+        "evidence": {
+            "method": COOL_METHOD,
+            "base_temperature_c": None if campaign else base_c,
+            "upper_cutoff_c": cap_c,
+            "sowing_trigger_c": trigger_c,
+            "late_frost_threshold_c": frost_c,
+            "harvest_anchor": CAMPAIGN if campaign else "thermal_time_from_sowing",
+            "maturity_requirement": requirement,
+            "variety": None if campaign else "southern",
+            "basis": "model_assumption",
+            "baseline_status": "provisional",
+            "baseline": {"sowing": dict(crop["sowing"]), "harvest": dict(crop["harvest"])},
+            "shift_days": shifts,
+            "shift_range_days": ranges,
+            "sowing_shift_components": (
+                {} if missing else {"warming": central["warming"], "late_frost": central["late_frost"]}
+            ),
+            "not_computed": missing,
+            "maturity_before_autumn_frost_share": None if share is None else round(share, 3),
+            "vegetation_days": vegetation_days,
+            "minimum_vegetation_days": minimum_days,
+            "median_first_autumn_frost": None if frost_median is None else month_day_of(int(frost_median)),
+            "harvest_window_beyond_autumn_frost": beyond_frost,
+            "source_ids": list(dict.fromkeys(method_source_ids(config, COOL_METHOD) + cited)),
+        },
+        "unsuitable": unsuitable,
+        "warning": warning,
+    }
+
+
 def _climates(
     environment: dict, profile: dict, base_c: float, cap_c: float | None = None, cache: dict | None = None
 ) -> dict[str, Climate] | None:
@@ -560,6 +749,35 @@ def _climates(
         name: Climate(series, years, offset, base_c, cap_c, shared.setdefault(offset, {}))
         for name, offset in names.items()
     }
+
+
+def _spring_assumption(method: str, crops: list[dict], config: dict) -> str:
+    """The assumption line for one spring method's crops at this location."""
+    names_text = ", ".join(sorted(c["name"].lower() for c in crops))
+    moved_here = any(s for c in crops for s in c["regional_calendar"]["shift_days"].values())
+    if method == WARM_METHOD:
+        text = (
+            f"Sowing windows for {names_text} are adapted to this location's spring warming and late frosts, "
+            "and harvest windows to thermal time from sowing (crop-specific base temperatures), relative to "
+            "the provisional southern calendars"
+            if moved_here
+            else f"Sowing and harvest windows for {names_text} were compared with this location's spring "
+            "warming, late frosts and thermal time from sowing (crop-specific base temperatures) and match "
+            "the provisional southern calendars"
+        )
+    else:
+        kept = sorted(c["name"].lower() for c in crops if harvest_anchor(config, c["id"]) == CAMPAIGN)
+        except_text = f" (except {', '.join(kept)}, whose provisional harvest campaign is kept)" if kept else ""
+        text = (
+            f"Sowing windows for {names_text} are adapted to this location's early-spring warming and late frosts, "
+            f"and harvest windows{except_text} to thermal time from sowing (crop-specific base temperatures), "
+            "relative to the provisional southern calendars"
+            if moved_here
+            else f"Sowing and harvest windows for {names_text} were compared with this location's early-spring "
+            "warming, late frosts and thermal time from sowing (crop-specific base temperatures) and match the "
+            "provisional southern calendars"
+        )
+    return text + "; a model assumption, not a validated regional calendar."
 
 
 def apply_regional_calendars(rules: dict, environment: dict, profile: dict | None) -> dict:
@@ -633,56 +851,53 @@ def apply_regional_calendars(rules: dict, environment: dict, profile: dict | Non
                 )
                 + "; a model assumption, not a validated regional calendar."
             )
-        warm = [c for c, m in targets.items() if m == WARM_METHOD and c in by_id]
         elevation_unknown = bool(
             {"point_elevation_unknown", "cell_elevation_unknown"} & set(profile.get("uncertainty") or [])
         )
-        for crop_id in warm:
-            climates = climates_for(*crop_thermal_parameters(config, crop_id))
-            if climates is None or not climates["central"].years:
-                return rules
-            crop = by_id[crop_id]
-            result = warm_season_calendar(south[crop_id], climates, baseline, config, previous=copy.deepcopy(crop))
-            crop["sowing"], crop["harvest"] = result["sowing"], result["harvest"]
-            crop["regional_calendar"] = result["evidence"]
-            evidence.append(result["evidence"])
-            if result["unsuitable"] and elevation_unknown:
-                # Grid-cell temperatures can be far off the field's (hundreds of metres in
-                # hills and basins): never exclude a crop on them, warn instead.
-                crop["climate_warning"] = (
-                    result["unsuitable"]
-                    + " The field elevation is unknown, so this was estimated at the NASA POWER grid cell's "
-                    "elevation and is shown as a warning, not an exclusion."
-                )
-                crop["regional_calendar"]["exclusion_withheld"] = "field elevation unknown"
-            elif result["unsuitable"]:
-                crop["climate_unsuitable"] = result["unsuitable"]
-            if result["warning"]:
-                crop["climate_warning"] = result["warning"]
-            if crop.get("climate_warning"):
-                # The model cannot establish that this crop matures before the autumn frost
-                # here. The evaluator then reports the criteria that assume a completed season
-                # (climate, productivity) as unknown instead of scoring the provisional window.
-                evidence_row = crop["regional_calendar"]
-                crop["maturity_unestablished"] = {
-                    "maturity_before_autumn_frost_share": evidence_row["maturity_before_autumn_frost_share"],
-                    "years": len(climates["central"].years),
-                }
-        if warm:
-            names_text = ", ".join(sorted(by_id[c]["name"].lower() for c in warm))
-            moved_here = any(s for c in warm for s in by_id[c]["regional_calendar"]["shift_days"].values())
-            assumptions.append(
-                (
-                    f"Sowing windows for {names_text} are adapted to this location's spring warming and late frosts, "
-                    "and harvest windows to thermal time from sowing (crop-specific base temperatures), relative to "
-                    "the provisional southern calendars"
-                    if moved_here
-                    else f"Sowing and harvest windows for {names_text} were compared with this location's spring "
-                    "warming, late frosts and thermal time from sowing (crop-specific base temperatures) and match "
-                    "the provisional southern calendars"
-                )
-                + "; a model assumption, not a validated regional calendar."
-            )
+        for method, calendar_for in ((WARM_METHOD, warm_season_calendar), (COOL_METHOD, cool_season_calendar)):
+            spring = [c for c, m in targets.items() if m == method and c in by_id]
+            for crop_id in spring:
+                climates = climates_for(*crop_thermal_parameters(config, crop_id))
+                if climates is None or not climates["central"].years:
+                    return rules
+                crop = by_id[crop_id]
+                result = calendar_for(south[crop_id], climates, baseline, config, previous=copy.deepcopy(crop))
+                crop["sowing"], crop["harvest"] = result["sowing"], result["harvest"]
+                crop["regional_calendar"] = result["evidence"]
+                evidence.append(result["evidence"])
+                if result["unsuitable"] and elevation_unknown:
+                    # Grid-cell temperatures can be far off the field's (hundreds of metres in
+                    # hills and basins): never exclude a crop on them, warn instead.
+                    crop["climate_warning"] = (
+                        result["unsuitable"]
+                        + " The field elevation is unknown, so this was estimated at the NASA POWER grid cell's "
+                        "elevation and is shown as a warning, not an exclusion."
+                    )
+                    crop["regional_calendar"]["exclusion_withheld"] = "field elevation unknown"
+                elif result["unsuitable"]:
+                    crop["climate_unsuitable"] = result["unsuitable"]
+                if result["warning"]:
+                    crop["climate_warning"] = result["warning"]
+                if crop.get("climate_warning"):
+                    # The model cannot establish that this crop completes its season here
+                    # (maturity before the autumn frost; for sugar beet, its minimum vegetation
+                    # period). The evaluator then reports the criteria that assume a completed
+                    # season (climate, productivity) as unknown instead of scoring the window.
+                    evidence_row = crop["regional_calendar"]
+                    crop["maturity_unestablished"] = {
+                        "maturity_before_autumn_frost_share": evidence_row["maturity_before_autumn_frost_share"],
+                        "years": len(climates["central"].years),
+                    }
+                    if evidence_row.get("harvest_window_beyond_autumn_frost") and not crop.get("climate_unsuitable"):
+                        crop["maturity_unestablished"]["harvest_window_beyond_autumn_frost"] = {
+                            "harvest_window": [crop["harvest"]["start"], crop["harvest"]["end"]],
+                            "median_first_autumn_frost": evidence_row["median_first_autumn_frost"],
+                        }
+                    if evidence_row.get("vegetation_days") is not None:
+                        crop["maturity_unestablished"]["vegetation_days"] = evidence_row["vegetation_days"]
+                        crop["maturity_unestablished"]["minimum_vegetation_days"] = evidence_row["minimum_vegetation_days"]
+            if spring:
+                assumptions.append(_spring_assumption(method, [by_id[c] for c in spring], config))
         moved = any(shift for e in evidence for shift in e["shift_days"].values())
         spread = any(high - low for e in evidence for low, high in e["shift_range_days"].values())
         if "point_elevation_unknown" in (profile.get("uncertainty") or []):

@@ -135,9 +135,9 @@ months. These explanatory thresholds do not change ranking and are not damage pr
   and calendars are shifted (temperate: sensitive months +1; cool: spring sowing +1 month,
   autumn sowing −1 month, sensitive months +1). These bands are project estimates, not official
   zoning. Such rules carry `region.provisional: true`; the recommender caps confidence at
-  "low" and adds a local check. The band shifts now apply only to crops whose group has no
-  regional calendar yet; winter cereals, winter rapeseed and the warm-season spring crops use
-  the regional calendars below.
+  "low" and adds a local check. Every crop group now has a regional calendar (below), so the
+  band's calendar shifts are replaced for all 15 crops; the band itself still names the region
+  and its provisional flag.
 - Points outside Romania are rejected (422). Elevations above 800 m are disclosed.
 
 **15 crops:** winter wheat, winter barley, winter rapeseed, maize, sunflower, soybean, pea,
@@ -206,10 +206,10 @@ and consistency checks, not validation against independent agronomic evidence.
 Code: `evaluator/regional_calendars.py`, parameters `evaluator/rules/regional_calendars.json`,
 thermal-time baseline `evaluator/rules/regional_calendar_baseline_ro.json` (built offline from
 the 24 southern grid cells). Applied by the pipeline after the rules are loaded. Crop groups:
-winter cereals (implemented); winter rapeseed (implemented); warm-season spring crops (implemented: maize, sunflower,
-soybean, sorghum, dry beans); cool-season spring crops (pea, oats, spring barley, sugar beet,
-potato). Crops of groups not yet implemented keep their previous calendars (southern dates in
-the rule boxes, thermal-band shifts elsewhere).
+winter cereals; winter rapeseed; warm-season spring crops (maize, sunflower, soybean, sorghum,
+dry beans); cool-season spring crops (pea, oats, spring barley, sugar beet, potato). All four
+are implemented. When a crop's dates cannot be placed, the calendar the engine used before is
+kept (southern dates in the rule boxes, thermal-band shifts elsewhere).
 
 **Winter cereals** (winter wheat, winter barley, triticale, winter rye). All of it is a model
 assumption on top of the provisional southern calendars, not a sourced regional calendar:
@@ -314,6 +314,65 @@ all five at Vatra Dornei. Warned crops (soybean and sorghum in Transylvania, sor
 Râmnicu Vâlcea, soybean at Suceava, sunflower and dry beans at Brașov) no longer appear in
 default recommendations at the test locations; they remain available as a preferred crop with
 climate and productivity unknown. The elevation inconsistency above applies to these crops too.
+
+**Cool-season spring crops** (pea, oats, spring barley, sugar beet, potato). Same sowing
+construction as the warm-season crops with early-spring parameters, all model assumptions on
+the provisional southern calendars:
+
+| Crop | Base (°C) | Sowing trigger, 5-day mean air (°C) | Late-frost threshold (°C, existing rule) | Basis of the values |
+| --- | --- | --- | --- | --- |
+| Pea | 0 | 5 | −6 | Bases 0–7 °C reported; Romanian first sowing period, germination from 1–2 °C (Borcean 2013) |
+| Oats | 0 | 5 | none (no rule) | As winter cereals; soil 2–3 °C and rising (BASF România) |
+| Spring barley | 0 | 5 | −4 | As winter barley; germination from 3–4 °C (Borcean 2013) |
+| Sugar beet | — | 5 | −3 | Soil 4–5 °C for 2–3 days (Borcean 2013); 180–220-day vegetation (KWS) |
+| Potato | 2 | 6 | −2 | LINTUL-POTATO base ≈ 2 °C; soil minimum 5–6 °C at 10 cm (Corteva România) |
+
+- Sowing: as for warm-season crops (the window moves by the days the trigger date lies outside
+  the southern cells' range, never earlier than the shift of the last spring frost at the crop's
+  existing seedling-frost threshold). Oats have no seedling-frost rule, so only the trigger
+  applies. Soil workability (snow melt, wet soil) is not modelled. The 5 °C threshold sits at
+  the upper end of the reported soil minima and is the most sensitive parameter: 4 °C or 6 °C
+  move the test locations' sowing by up to 13 days.
+- Maturity (pea, oats, spring barley, potato): thermal time from the middle of the adapted
+  sowing window to the start of the harvest window; the window keeps its southern length. Pea
+  and the spring cereals mature in summer, long before the autumn frost, at every test location.
+  Potato uses the warm-season rules for crops without a stated minimum (warning when the
+  southern variety would mature before the first autumn frost in fewer than half of the years,
+  exclusion when in none).
+- Maturity is not the harvest: frost kills potato foliage, after which tubers stop growing but
+  can still be lifted once the skin has set and before the soil freezes (neither is modelled).
+  The evaluator replays each season up to the middle of the harvest window. When that midpoint
+  falls after the median first autumn frost, the late part of the window has no basis: the dates
+  are kept (no sourced cut-off exists), the crop gets a medium-severity warning and its season is
+  treated as not established (climate and productivity unknown).
+- Sugar beet has no maturity stage: the root grows until lifting and the harvest follows the
+  sugar factories' campaign, so its provisional harvest window is kept everywhere. A
+  thermal-time harvest would have placed it after the autumn frost in most years at Cluj,
+  Târgu Mureș, Brașov and Suceava, all in sugar-beet counties. Instead, fewer than 180 calendar
+  days from the middle of the adapted sowing window to the end of the harvest window give a
+  medium-severity warning (KWS gives 180–220 days; calendar days do not measure warmth).
+  Unsuitable only when the spring does not warm to the trigger before July in more than a third
+  of the years.
+- Warned crops get the same treatment as warned warm-season crops (climate and productivity
+  unknown for rotations containing them); a missing field elevation turns an exclusion into a
+  warning.
+
+Effect on the 17 test locations: southern and western plain points sow on the southern dates
+(harvest within 2 days); Adamclisi oats and the Danube Delta crops sow 1–4 days earlier,
+Timișoara and Oradea sugar beet 3 days later (late frost). Transylvania and Moldavia sow 7–19
+days later (Cluj pea 13 March – 17 April, harvest 23 June – 13 July; Iași sugar beet from
+3 April; Suceava 19 days later) and harvest 4–17 days later. Sugar-beet sowing starts 27 March –
+1 April in Transylvania and Brașov and 3–8 April in Iași and Suceava, close to the published
+"last ten days of March outside the south and west" (Borcean 2013; a comparison, not a
+validation). Brașov sows 12–14 days later than the south, earlier than the cool band's month
+(the calendar uses the lapse-corrected basin temperature; the range across the lapse rate is 9–26
+days). Vatra Dornei sows 31–35 days later and has the only two warnings: sugar beet (171 days)
+and potato, whose southern variety would mature in early October (median 5 October; median
+first frost 10 October; before it in 13 of 21 years at a 2 °C base, 6 of 21 at 4 °C), with a
+harvest window from 1 October
+to 30 November and a replayed season to 31 October; its dates are flagged as not established
+(Brașov, the next closest, has its window midpoint a month before its frost). No cool-season
+crop is excluded at the test locations. The elevation inconsistency above applies.
 
 ---
 
@@ -684,7 +743,8 @@ before adding a runoff estimate. Dense parcel-wide raster statistics are future 
 OpenTopoData public limits do not support production traffic.
 
 **Evaluation.** Calendars, successions, thresholds, soil weights and yield factors await
-agronomist review; outside the southern plains rules are provisional thermal-band shifts.
+agronomist review; outside the southern plains, calendars are thermal-time adaptations of the
+provisional southern calendars (§2, "Regional calendars"), not validated regional calendars.
 Water and climate scores are correlated, not independent predictions. The soil score is a
 structural proxy (families, legumes, cover months, residues, erosion), not a fertility model.
 No flooding, waterlogging or erosion events are modelled; heavy-rain days are observed weather

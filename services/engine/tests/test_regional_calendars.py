@@ -102,12 +102,15 @@ def test_configuration_covers_the_15_crops_once_and_states_each_basis():
     config = load_config()
     grouped = [c for group in config["groups"].values() for c in group["crops"]]
     assert sorted(grouped) == sorted(SOUTH) and len(grouped) == 15
-    # Groups implemented so far: winter cereals (1), winter rapeseed (2), warm-season spring crops (3).
+    # All four groups are implemented: winter cereals (1), winter rapeseed (2), warm-season (3)
+    # and cool-season (4) spring crops.
     assert implemented_crops(config) == {
         **{c: "winter_cereal_thermal_time" for c in WINTER_CEREALS},
         "winter_rapeseed": "winter_rapeseed_thermal_time",
         **{c: "warm_season_thermal_time" for c in ("maize", "sunflower", "soybean", "sorghum", "dry_beans")},
+        **{c: "cool_season_thermal_time" for c in ("pea", "oats", "spring_barley", "sugar_beet", "potato")},
     }
+    assert {g["status"] for g in config["groups"].values()} == {"implemented"}
     sources = {s["id"] for s in config["sources"]}
     for method_name, method in config["methods"].items():
         for name, section in method.items():
@@ -238,7 +241,10 @@ def test_unclassified_location_falls_back_to_the_southern_calendar_not_the_band_
         assert crop(result, crop_id)["sowing"] == SOUTH[crop_id]["sowing"]
         assert "regional_calendar" not in crop(result, crop_id)
     assert any("Too little usable weather" in gap for gap in result["data_gaps"])
-    assert crop(result, "pea") == crop(rules, "pea")  # band shift kept for groups not yet implemented
+    # Every group is now implemented, so no crop keeps the cool band's month shift (pea was
+    # band-shifted to 1 April before group 4).
+    assert crop(rules, "pea")["sowing"]["start"] == "04-01"
+    assert all(c["sowing"] == SOUTH[c["id"]]["sowing"] for c in result["crops"])
 
 
 def test_missing_field_elevation_uses_the_grid_cell_and_says_so():
@@ -366,7 +372,8 @@ def test_calendar_entries_state_the_adaptation_and_cite_its_source():
     assert "croppilot-thermal-calendar" in entry["source_ids"]
     assert "croppilot-thermal-calendar" in {s["id"] for s in outcome["sources"]}
     pea = outcome["calendar"][2]
-    assert pea["source_ids"] == ["ro-agronomy"]  # pea's group (cool-season spring crops) is not implemented
+    assert pea["source_ids"] == ["ro-agronomy", "croppilot-thermal-calendar"]  # group 4 (cool-season spring crops)
+    assert "sowing 12 days later" in pea["reason"]
 
 
 def test_southern_recommendations_keep_plans_scores_windows_and_money():

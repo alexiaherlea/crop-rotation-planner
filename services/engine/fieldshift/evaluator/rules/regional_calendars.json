@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-19.m3-warm-season-spring",
+  "version": "2026-11-21.m3-cool-season-spring",
   "purpose": "Location-aware sowing and harvest windows derived from the agroclimatic profile. Implemented crop groups replace the provisional thermal-band month shifts; other crops keep their current calendars until their group is implemented (docs/agriculture.md, 'Regional calendars').",
   "basis_vocabulary": {
     "established_threshold": "Value reported by an official or primary source for the stated purpose.",
@@ -27,8 +27,9 @@
       "method": "warm_season_thermal_time"
     },
     "cool_season_spring": {
-      "status": "not_implemented",
-      "crops": ["pea", "oats", "spring_barley", "sugar_beet", "potato"]
+      "status": "implemented",
+      "crops": ["pea", "oats", "spring_barley", "sugar_beet", "potato"],
+      "method": "cool_season_thermal_time"
     }
   },
   "methods": {
@@ -139,6 +140,55 @@
         "basis": "model_assumption",
         "note": "Without the field's SRTM elevation the calendars use grid-cell temperatures, which can be several degrees off in hills and basins (at Turda the cell is ~200 m above the town). Warm-season unsuitability is then reported as a warning, never as an exclusion."
       }
+    },
+    "cool_season_thermal_time": {
+      "sowing": {
+        "anchor": "spring_temperature_trigger",
+        "basis": "model_assumption",
+        "source_ids": ["borcean-2013"],
+        "note": "Pea, oats, spring barley and sugar beet are sown in the first spring sowing period ('epoca I') as soon as the soil can be worked and has warmed a few degrees; potato is planted when the soil at 10 cm has warmed further. Each crop's sowing window moves by the days its trigger (first day on or after 1 February with a 5-day mean air temperature at or above the crop's threshold) lies outside the 10th–90th percentile range of the same date across the southern grid cells. Air temperature stands in for soil temperature, and soil workability (snow melt, wet soil) is not modelled; only the difference to the southern cells is used. All three sowing dates move together."
+      },
+      "late_frost": {
+        "anchor": "last_spring_frost_at_crop_seedling_threshold",
+        "basis": "model_assumption",
+        "note": "As for warm-season crops: the sowing shift is never earlier than the shift of the last spring frost at the crop's existing seedling-frost threshold (ro_south.json hazards, provisional: pea −6, spring barley −4, sugar beet −3, potato −2 °C). The shift is relative, so the lead the southern calendar keeps between planting and the last frost (for potato, tubers stay underground for several weeks after planting) is kept. Oats have no seedling-frost rule, so only their temperature trigger applies; no new frost threshold is introduced."
+      },
+      "harvest": {
+        "anchor": "thermal_time_from_sowing_or_provisional_campaign",
+        "basis": "model_assumption",
+        "note": "Pea, oats, spring barley and potato: maturity, taken as the start of the provisional southern harvest window, becomes the thermal time above the crop's base temperature from the middle of the southern optimal sowing window (median over the southern cells); the field's maturity is when it reaches the same amount from the middle of its adapted sowing window, clamped like the other dates, and the harvest window keeps its southern length. Sugar beet has no maturity stage: the root grows until it is lifted and the harvest dates follow the sugar factories' processing campaign, so its provisional harvest window is kept. Anchoring it by thermal time would place harvest after the autumn frost in most years at Cluj, Târgu Mureș, Brașov and Suceava, all in counties where sugar beet is grown."
+      },
+      "clamp_to_baseline": {
+        "percentiles": [10, 90],
+        "basis": "model_assumption",
+        "note": "As for the other groups: dates move only by the days they lie outside the 10th–90th percentile range across the southern grid cells, so southern-plain calendars are unchanged."
+      },
+      "maturity_before_autumn_frost": {
+        "min_share_of_years": 0.5,
+        "anchor": "harvest_start",
+        "basis": "model_assumption",
+        "note": "Pea, oats, spring barley and potato use the warm-season rules without a stated minimum: unsuitable (plans infeasible) when the sowing trigger is not reached before July in more than a third of the years or when the southern variety would mature before the first autumn frost (≤ 0 °C on or after 1 July) in none of the usable years; a medium-severity warning when it would in fewer than half. The autumn frost matters mainly for potato, whose foliage is killed by frost; pea and the spring cereals mature in summer and reach it only in climates far colder than Romanian farmland. Earlier potato varieties than the one implied by the southern calendar (harvest from 1 August) are common, but no minimum thermal requirement was found, so a short season gives a warning, not an exclusion."
+      },
+      "harvest_window_beyond_autumn_frost": {
+        "applies_to": ["pea", "oats", "spring_barley", "potato"],
+        "basis": "model_assumption",
+        "note": "Physiological maturity (start of the harvest window) and the practical harvest are different things: potato foliage is killed by autumn frost, after which tubers stop bulking but can still be lifted once the skin has set (one to three weeks after haulm death in extension guidance) and before the soil freezes. The harvest window keeps its southern length after maturity, and the evaluator replays each season up to the window's midpoint. When that midpoint falls after the median first autumn frost (≤ 0 °C on or after 1 July), the replayed season runs past the frost in a typical year and the late part of the window has no basis: neither soil freezing nor lifting weather is modelled. The dates are not cut (no sourced cut-off exists); the crop gets a medium-severity warning and is treated as season not established (climate and productivity unknown). Only Vatra Dornei potato meets this at the test locations (midpoint 21 days after the median frost; Brașov, the next closest, is 31 days before it). Not applied to the warm-season group, which is unchanged."
+      },
+      "minimum_vegetation_period": {
+        "applies_to": ["sugar_beet"],
+        "basis": "model_assumption",
+        "note": "Sugar beet: a medium-severity warning when the calendar days from the middle of the adapted optimal sowing window to the end of the provisional harvest window are fewer than the crop's minimum vegetation period (crop_parameters). Unsuitable only when the sowing trigger is not reached before July in more than a third of the years. Calendar days do not measure warmth; this flags only seasons much shorter than the southern one."
+      },
+      "maturity_not_established": {
+        "action": "climate_and_productivity_unknown",
+        "basis": "model_assumption",
+        "note": "Same correction as for warm-season crops: a warned crop (short season for its maturity, or a sugar-beet season shorter than its minimum vegetation period) makes every rotation containing it report climate and productivity as unknown, in the plan and in each replayed season. Water and soil stay; the crop is not excluded."
+      },
+      "elevation_unknown": {
+        "action": "warn_instead_of_exclude",
+        "basis": "model_assumption",
+        "note": "As for warm-season crops: without the field's SRTM elevation, unsuitability is reported as a warning, never as an exclusion."
+      }
     }
   },
   "crop_parameters": {
@@ -215,6 +265,79 @@
         "source_ids": ["scarisbrick-1976"],
         "note": "Navy-bean trials in south-east England found the optimum sowing time when soil at 10 cm had reached 12–13 °C. No Romanian source found."
       }
+    },
+    "pea": {
+      "base_temperature_c": {
+        "value": 0.0,
+        "basis": "model_assumption",
+        "source_ids": ["bourgeois-2000"],
+        "note": "Published base temperatures for pea development range from about 0 °C to 7 °C. For processing peas in Quebec, bases of 0–0.8 °C gave the least variable sowing-to-maturity sums and 0–5 °C was adequate (Bourgeois et al. 2000, seen through a search summary only). 0 °C is assumed; 3 °C or 5 °C move the test locations' maturity dates by at most 2 days."
+      },
+      "sowing_trigger_c": {
+        "value": 5.0,
+        "basis": "model_assumption",
+        "source_ids": ["borcean-2013", "basf-ro-pea", "alberta-agdex-590-1"],
+        "note": "Romanian guidance places pea in the first sowing period, with a minimum germination temperature of 1–2 °C for smooth-seeded field pea (Borcean 2013; BASF România); Alberta lists 4 °C. 5 °C, the conventional start of the growing season, is used for the air-temperature proxy: lower thresholds respond to brief winter warm spells. The threshold is the most sensitive cool-season parameter: 4 °C instead moves the test locations' pea sowing by up to 9 days (Iași), 6 °C by up to 5 days (Suceava)."
+      }
+    },
+    "oats": {
+      "base_temperature_c": {
+        "value": 0.0,
+        "basis": "model_assumption",
+        "note": "Assumed, as for the winter cereals (wheat cardinal temperatures, Porter and Gawith 1999). Romanian guidance gives oats the same 1–3 °C minimum germination temperature as wheat and triticale (Borcean 2013); higher bases (about 5 °C) are also used for oats. 5 °C instead of 0 °C moves the test locations' maturity by at most 4 days (Brașov, Vatra Dornei)."
+      },
+      "sowing_trigger_c": {
+        "value": 5.0,
+        "basis": "model_assumption",
+        "source_ids": ["borcean-2013", "basf-ro-oats", "alberta-agdex-590-1"],
+        "note": "Oats are sown in the first sowing period as soon as machinery can enter the field, when the soil is at 2–3 °C and rising (BASF România); minimum germination 1–3 °C (Borcean 2013), 5 °C in Alberta. The common 5 °C air-temperature proxy is used (4 °C or 6 °C move the test locations' sowing by up to 13 or 6 days, Suceava). Oat plants are reported to withstand about −9 °C (BASF România); the crop rules have no seedling-frost hazard for oats, so no late-frost shift is applied."
+      }
+    },
+    "spring_barley": {
+      "base_temperature_c": {
+        "value": 0.0,
+        "basis": "model_assumption",
+        "note": "Assumed, as for winter barley in the winter-cereal group. Bases between 0 °C and 3 °C are reported for spring-barley development phases; 2 °C instead of 0 °C moves the test locations' maturity by at most 1 day."
+      },
+      "sowing_trigger_c": {
+        "value": 5.0,
+        "basis": "model_assumption",
+        "source_ids": ["borcean-2013", "alberta-agdex-590-1"],
+        "note": "Spring barley (orzoaică) is sown in the first sowing period; minimum germination 3–4 °C (Borcean 2013), 3–5 °C in Alberta. The common 5 °C air-temperature proxy is used (4 °C or 6 °C move the test locations' sowing by up to 11 or 6 days, Suceava)."
+      }
+    },
+    "sugar_beet": {
+      "sowing_trigger_c": {
+        "value": 5.0,
+        "basis": "model_assumption",
+        "source_ids": ["borcean-2013", "kws-sugarbeet-habitat"],
+        "note": "Sow when the soil at sowing depth stays at 4–5 °C for 2–3 days (Borcean 2013, who also gives the second ten days of March in the south and west and the last ten days elsewhere); germination begins at 5–6 °C but needs 10–12 °C for rapid, uniform emergence (KWS). Used through the 5 °C air-temperature proxy (4 °C or 6 °C move the test locations' sowing by up to 12 or 6 days, Suceava)."
+      },
+      "harvest_anchor": {
+        "value": "provisional_campaign",
+        "basis": "model_assumption",
+        "note": "The provisional southern harvest window (processing campaign) is kept; see methods.cool_season_thermal_time.harvest."
+      },
+      "minimum_vegetation_days": {
+        "value": 180,
+        "basis": "model_assumption",
+        "source_ids": ["kws-sugarbeet-habitat"],
+        "note": "KWS states that sugar beet requires a vegetation duration of 180–220 days; the lower end is used as a warning threshold. The provisional southern calendar gives 206 days from the middle of the optimal sowing window to the end of the harvest window."
+      }
+    },
+    "potato": {
+      "base_temperature_c": {
+        "value": 2.0,
+        "basis": "model_assumption",
+        "source_ids": ["haverkort-2015"],
+        "note": "The LINTUL-POTATO model uses a base of about 2 °C for crop development (Haverkort et al. 2015, seen through a search summary only); other potato models use 0 °C to 7 °C. Sensitive in cold climates: at Vatra Dornei, 4 °C instead of 2 °C delays maturity by about six weeks and lowers the share of years maturing before the autumn frost from 0.62 to 0.29 (a warning), and at 7 °C maturity cannot be placed (share 0.14); elsewhere bases of 0–7 °C change the test locations' maturity by at most 5 days."
+      },
+      "sowing_trigger_c": {
+        "value": 6.0,
+        "basis": "model_assumption",
+        "source_ids": ["corteva-ro-potato-2020"],
+        "note": "The optimal planting period is when the minimum soil temperature at 10 cm reaches 5–6 °C (Corteva România). Used through a 5-day mean air-temperature proxy of 6 °C (5 °C or 7 °C move the test locations' planting by up to 6 or 7 days)."
+      }
     }
   },
   "sources": [
@@ -281,6 +404,46 @@
       "id": "scarisbrick-1976",
       "title": "Scarisbrick, D. H., Carr, M. K. V. and Wilkes, J. M. (1976). The effect of sowing date and season on the development and yield of navy beans (Phaseolus vulgaris) in south-east England. Journal of Agricultural Science 86:65–76",
       "url": "https://www.cambridge.org/core/journals/journal-of-agricultural-science/article/abs/effect-of-sowing-date-and-season-on-the-development-and-yield-of-navy-beans-phaseolus-vulgaris-in-southeast-england/9A6659FDFCAF924ECA773C4E68CDF46B"
+    },
+    {
+      "id": "borcean-2013",
+      "title": "Borcean, I. (2013). Culturile de câmp au intrat în primăvară. Revista Ferma, 1 April 2013 (spring sowing periods, minimum germination temperatures and sowing soil temperatures by crop)",
+      "url": "https://revista-ferma.ro/culturile-de-camp-au-intrat-in-primavara/"
+    },
+    {
+      "id": "basf-ro-pea",
+      "title": "BASF Agricultural Solutions România (2019). Totul despre cultura de mazăre de câmp: de la înființare la recoltare",
+      "url": "https://www.agro.basf.ro/ro/stiri/basf-in-camp/totul-despre-cultura-de-mazare-de-camp-infiintare-recoltare.html"
+    },
+    {
+      "id": "basf-ro-oats",
+      "title": "BASF Agricultural Solutions România. Cultura ovăzului: tehnologia de cultivare, protecție și recoltare",
+      "url": "https://www.agro.basf.ro/ro/stiri/basf-in-camp/cultura-ovazului-cultivare-recoltare.html"
+    },
+    {
+      "id": "alberta-agdex-590-1",
+      "title": "Alberta Agriculture and Forestry. Soil temperature for germination (Agdex 590-1), minimum and preferred germination temperatures",
+      "url": "https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex1203"
+    },
+    {
+      "id": "kws-sugarbeet-habitat",
+      "title": "KWS. Climatic requirements of the sugarbeet (vegetation duration 180–220 days; sensitivity to late frost in early stages)",
+      "url": "https://www.kws.com/gb/en/consulting/plant-growth-management/habitat-demands/sugarbeet/"
+    },
+    {
+      "id": "corteva-ro-potato-2020",
+      "title": "Corteva Agriscience România (2020). Înființarea culturii cartofului (optimal planting when the minimum soil temperature at 10 cm is 5–6 °C)",
+      "url": "https://www.corteva.com/ro/noutati/articole/infiintarea-culturii-cartofului.html"
+    },
+    {
+      "id": "bourgeois-2000",
+      "title": "Bourgeois et al. (2000). Improving the prediction of processing pea maturity based on the growing-degree day approach. HortScience 35(4):611, doi:10.21273/HORTSCI.35.4.611 (seen through a search summary only; full text not accessible)",
+      "url": "https://doi.org/10.21273/HORTSCI.35.4.611"
+    },
+    {
+      "id": "haverkort-2015",
+      "title": "Haverkort, A. J. et al. (2015). LINTUL-POTATO-DSS, Potato Research, doi:10.1007/s11540-015-9303-7 (seen through a search summary only)",
+      "url": "https://doi.org/10.1007/s11540-015-9303-7"
     }
   ]
 }
