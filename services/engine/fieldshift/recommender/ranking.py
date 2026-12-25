@@ -2,7 +2,7 @@
 
 Weights: the farmer's priorities (0–5 each) normalized to sum to 1. `productivity` is
 optional; when absent it has weight 0 (old requests rank exactly as before). All-zero priorities
-are invalid input per docs/api.md ("at least one positive priority") and raise.
+are invalid input ("at least one positive priority") and raise.
 
 Scores: P3 criterion scores in [0, 1] (higher = better). An unknown score is NOT
 replaced by 0, 0.5 or any other value. Instead each plan gets an interval:

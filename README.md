@@ -6,6 +6,8 @@ CropPilot is a web application for exploring crop rotations on agricultural land
 
 The project combines public geospatial datasets with a Python-based evaluation and recommendation engine. It also includes historical climate stress testing and basic financial estimates to help compare the trade-offs between different rotations.
 
+![CropPilot's field planner over a satellite map of farmland near Timișoara, Romania](docs/images/croppilot.jpg)
+
 ## What it does
 
 - **Field-based planning** — Select a location on an interactive map and adjust soil conditions, irrigation, crop history, and planning priorities.
@@ -33,31 +35,26 @@ Environmental conditions are combined with crop requirements and rotation constr
 
 Each recommendation includes planting and harvesting windows, an evaluation breakdown, and explanations of the factors influencing its suitability. The proposed rotations can also be tested against difficult historical weather conditions through Survival Mode.
 
-## How to run
+## Getting started
 
-Requires Node.js, pnpm, Python, and [uv](https://docs.astral.sh/uv/).
+CropPilot runs locally as two services: the Python engine and the Next.js web app. You will need Node.js, pnpm, Python and [uv](https://docs.astral.sh/uv/).
 
-After installing dependencies and configuring `.env` from `.env.example`, start the backend and frontend in separate terminals:
-
-```bash
-pnpm dev:engine
-```
+Once the dependencies are installed and `.env` is configured, start each service in its own terminal:
 
 ```bash
-pnpm dev
+pnpm dev:engine   # recommendation engine
+pnpm dev          # web app, http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-For installation details, environment configuration, and tests, see docs/development.md.
+The [development guide](docs/development.md) covers installation, configuration and testing.
 
 ## Repository structure
 
 - `apps/web` — Next.js frontend and API routes.
 - `services/engine` — Environmental data processing, crop evaluation, recommendation generation, and historical climate analysis.
 - `packages/contracts` — Shared API schemas and validation.
-- `docs` — Architecture, development, API, and agricultural methodology documentation.
+- `docs` — [Development guide](docs/development.md) and [how recommendations are made](docs/agriculture.md).
 
 ---
 
-Originally developed collaboratively for the **NASA Space Apps Challenge 2026**. This repository contains subsequent independent development and improvements. Original contributions remain recorded in the Git history.
+Developed collaboratively for the **NASA Space Apps Challenge 2026**. This repository contains subsequent independent development. Original contributions remain recorded in the Git history.
