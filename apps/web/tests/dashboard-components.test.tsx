@@ -7,11 +7,8 @@ import { resultSchema } from "@croppilot/contracts";
 import FieldDashboard, { PreferredCropInput } from "../src/components/field-dashboard";
 import FieldMap from "../src/components/dashboard/field-map";
 import ParcelMap from "../src/components/dashboard/parcel-map";
-import CompatibilityCard from "../src/components/dashboard/compatibility-card";
 import RecommendationResults from "../src/components/recommendation-results";
-import PriorityPanel from "../src/components/dashboard/priority-panel";
 import PlanCard from "../src/components/plan-card";
-import Calculator from "../src/components/calculator";
 import CurrentRotationInput from "../src/components/current-rotation-input";
 import ReplayChart from "../src/components/charts/replay-chart";
 import ClimateTrendChart from "../src/components/charts/climate-trend-chart";
@@ -22,10 +19,6 @@ import { RULE_CROPS } from "../src/lib/crop-options";
 import { compareWithCurrent, firstSentence, keyChecks, keyGaps, mainRisks } from "../src/lib/result-glance";
 import { leiRange, marginLine, signedLei } from "../src/lib/money";
 import { moneyCrops } from "../src/components/money-inputs";
-import {
-  DEFAULT_FARMING_PRIORITIES,
-  rankDemoCrops,
-} from "../src/lib/demo-priorities";
 
 test("main page starts with location search and point selection without dashboard clutter", () => {
   const html = renderToStaticMarkup(createElement(FieldDashboard));
@@ -79,23 +72,6 @@ test("the separate parcel map offers boundary drawing controls", () => {
   assert.match(html, /Draw field/);
   assert.match(html, /Draw the field boundary using corner clicks/);
   assert.doesNotMatch(html, /Use map centre|Selected map centre/);
-});
-
-test("compatibility cards show three interactive alternatives with explicit demo qualifications", () => {
-  const html = renderToStaticMarkup(
-    createElement(CompatibilityCard, {
-      cropId: "maize",
-      scenario: { temperature: 5, rainfall: -50 },
-      selected: true,
-      pdfCount: 2,
-      onSelectCrop: () => {},
-    }),
-  );
-  assert.match(html, /Low illustrative fit/);
-  assert.match(html, /NOT AN AGRONOMIC ASSESSMENT/);
-  assert.match(html, /2 PDFs selected locally/);
-  assert.match(html, /not parsed or used in scores/);
-  assert.equal((html.match(/<button/g) || []).length, 3);
 });
 
 test("missing baseline after a given rotation is explained, not requested again", () => {
@@ -331,93 +307,6 @@ test("main results place the summary before the calendar and explain missing pla
   assert.match(empty, /The available data cannot support any plans/);
 });
 
-test("five English priority sliders render with neutral defaults, labels, values, and a reset control", () => {
-  const ranking = rankDemoCrops(DEFAULT_FARMING_PRIORITIES, {
-    temperature: 0,
-    rainfall: 0,
-  });
-  const html = renderToStaticMarkup(
-    createElement(PriorityPanel, {
-      ranking,
-      cropId: "maize",
-      onChange: () => {},
-      onSelectCrop: () => {},
-    }),
-  );
-  const sliders = [...html.matchAll(/<input[^>]*type="range"[^>]*>/g)].map(
-    (match) => match[0],
-  );
-  assert.equal(sliders.length, 5);
-  for (const slider of sliders) {
-    assert.match(slider, /min="0"/);
-    assert.match(slider, /max="100"/);
-    assert.match(slider, /value="50"/);
-    assert.match(slider, /aria-describedby=/);
-  }
-  for (const label of [
-    "Investment budget",
-    "Water reserve",
-    "Soil regeneration",
-    "Time &amp; logistics",
-    "Field cleanup need",
-    "Safe maximum profitability",
-    "Reset to 50",
-    "not a profit forecast",
-  ])
-    assert.ok(html.includes(label), label);
-});
-
-test("changing priorities renders a different top crop immediately and explains excluded crops", () => {
-  const make = (water: number) =>
-    renderToStaticMarkup(
-      createElement(PriorityPanel, {
-        ranking: rankDemoCrops(
-          { ...DEFAULT_FARMING_PRIORITIES, water },
-          { temperature: 0, rainfall: 0 },
-        ),
-        cropId: "maize",
-        onChange: () => {},
-        onSelectCrop: () => {},
-      }),
-    );
-  assert.match(make(50), /Top match: Maize/);
-  const dry = make(0);
-  assert.match(dry, /Top match: Sorghum/);
-  assert.match(dry, /filtered out/);
-  assert.match(dry, /Needs more water/);
-  assert.match(dry, /Custom farming priorities/);
-});
-
-test("excluded selections and zero eligible crops never render fabricated alternatives", () => {
-  const ranking = rankDemoCrops(
-    { investment: 0, water: 0, regeneration: 100, logistics: 0, cleanup: 100 },
-    { temperature: 0, rainfall: 0 },
-  );
-  const panel = renderToStaticMarkup(
-    createElement(PriorityPanel, {
-      ranking,
-      cropId: "maize",
-      onChange: () => {},
-      onSelectCrop: () => {},
-    }),
-  );
-  assert.match(panel, /No crops match all your settings/);
-  assert.doesNotMatch(panel, /class="priority-rank"/);
-  const card = renderToStaticMarkup(
-    createElement(CompatibilityCard, {
-      ranking,
-      cropId: "maize",
-      scenario: { temperature: 0, rainfall: 0 },
-      selected: true,
-      pdfCount: 0,
-      onSelectCrop: () => {},
-    }),
-  );
-  assert.match(card, /Outside your current settings/);
-  assert.match(card, /No alternative crop matches/);
-  assert.equal((card.match(/<button/g) || []).length, 0);
-});
-
 const fullFixture = resultSchema.parse(
   JSON.parse(
     readFileSync(
@@ -471,16 +360,7 @@ test("baseline rule violations are shown without changing the alternative count"
   assert.match(unknown, /Soil: 0 out of 100/);
 });
 
-test("calculator exposes supported crops, ordered rotation, documentary sources and productivity helper", () => {
-  const html = renderToStaticMarkup(
-    createElement(Calculator, { initialRequest: fullExampleRequest }),
-  );
-  assert.match(html, /winter_rapeseed/);
-  assert.match(html, /soybean/);
-  assert.match(html, /Your current rotation/);
-  assert.match(html, /APIA application/);
-  assert.doesNotMatch(html, /value="satellite"/);
-  assert.match(html, /Relative potential, not a yield or profit forecast/);
+test("current rotation input holds up to five crops in order", () => {
   const rotation = renderToStaticMarkup(
     createElement(CurrentRotationInput, {
       value: ["maize", "winter_wheat", "pea", "soybean", "winter_barley"],

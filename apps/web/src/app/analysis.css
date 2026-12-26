@@ -14,69 +14,31 @@
   }
 }
 /* Existing dashboard surfaces follow the same theme variables as the new charts. */
-.dashboard-sidebar,
-.dashboard-topbar,
 .dashboard-card,
 .plan,
 .result-context,
-.source-cards > a,
 .empty-state,
-.voice-dialog,
 .map-clear,
-.region-shortcuts button,
-.priority-ranked-list button,
-.crop-alternatives > button,
 .search-popover,
 .search-popover li button {
   background: var(--surface);
   color: var(--ink);
   border-color: var(--border);
 }
-.dashboard-brand,
-.field-title-row h1,
-.priority-crop-copy strong,
-.source-cards strong,
 .search-popover li button,
 .dashboard-search input,
-.planning-card form > label,
-.field-context > label,
 .card-heading h2 {
   color: var(--ink);
 }
 .dashboard-search,
-.drop-zone,
-.selection-summary,
-.field-status,
 .button--secondary,
-.range-value,
-.subtle-badge,
-.sidebar-bottom > span,
-.priority-preset,
-.selected-file > button {
+.subtle-badge {
   background: var(--surface-muted);
   color: var(--muted);
   border-color: var(--border);
 }
-.planning-card select,
-.planning-card input:not([type="checkbox"]):not([type="file"]),
-.calculator-page input:not([type="checkbox"]):not([type="range"]),
-.calculator-page select {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--border);
-}
-.dashboard-sidebar nav > a,
-.dashboard-sidebar nav > button,
-.card-description,
 .map-caption,
 .map-instructions,
-.planning-note,
-.local-documents,
-.preview-limit,
-.compatibility-explanation,
-.kpi-card p,
-.kpi-heading,
-.section-description,
 .field-hint,
 .source-details,
 .result-disclaimer,
@@ -85,147 +47,37 @@
 .sequence small,
 .result-context p,
 .result-context ul,
-.priority-control > p,
-.priority-demo-note,
-.priority-crop-copy small,
-.crop-alternatives small,
-.field-metadata > span,
-.upload-heading label,
-.nasa-data-section > p,
-.source-cards > a > span:last-child,
-.priority-endpoints,
-.dashboard-footer,
 .dashboard-search input::placeholder {
   color: var(--muted);
 }
-.button--primary,
-.dashboard-sidebar nav > a.is-active {
+.button--primary {
   background: var(--cp-accent);
   color: var(--cp-on-accent);
 }
-.source-pill,
 .heading-icon,
-.count-badge,
-.metric-badge,
-.nasa-status,
-.priority-ranked-list button[aria-pressed="true"],
-.region-shortcuts button.is-active,
-.voice-banner,
-.dashboard-demo-notice {
+.count-badge {
   background: var(--soft-blue);
   color: var(--blue);
   border-color: var(--border);
 }
-.dashboard-demo-notice strong,
-.voice-banner strong {
-  color: var(--blue);
-}
-.fit-strong,
-.priority-preset.is-standard,
-.selection-summary.is-selected {
-  background: var(--positive-bg) !important;
-  border-color: var(--border) !important;
-}
-.priority-preset.is-standard > span,
-.fit-strong .compatibility-score > strong,
-.fit-strong .compatibility-score h3 {
-  color: var(--positive-text);
-}
-.fit-moderate,
 .notice--warning,
-.mock-note,
-.priority-empty,
 .tile-warning {
   background: var(--warning-bg) !important;
   color: var(--warning-text) !important;
   border-color: var(--warning-border) !important;
 }
-.fit-low,
 .notice--error {
   background: var(--error-bg) !important;
   color: var(--error-text) !important;
   border-color: var(--border) !important;
 }
-.fit-low .compatibility-score h3,
-.fit-low .compatibility-score > strong {
-  color: var(--error-text);
-}
-.fit-moderate .compatibility-score h3,
-.fit-moderate .compatibility-score > strong {
-  color: var(--warning-text);
-}
-.priority-control > label > span,
-.range-label,
-.alternatives-heading h3 {
-  color: var(--ink);
-}
-.priority-control output,
-.priority-rank,
-.scenario-controls output {
-  background: var(--soft-blue);
-  color: var(--blue);
-}
-.priority-ranked-list button:hover,
-.crop-alternatives > button:hover,
 .search-popover li button:hover {
   background: var(--surface-muted);
 }
 .sequence li::before {
   box-shadow: 0 0 0 3px var(--surface);
 }
-
-.scenario-controls label > span:first-child,
-.compatibility-empty h3,
-.language-selector button[aria-pressed="true"] {
-  color: var(--ink);
-}
-.scenario-controls .range-limits,
-.compatibility-empty,
-.compatibility-empty p,
-.drop-zone > span,
-.drop-zone small,
-.file-status,
-.selected-file,
-.upload-heading > span,
-.compatibility-score p,
-.text-button,
-.session-note,
-.region-shortcuts > span,
-.breadcrumb {
-  color: var(--muted);
-}
-.scenario-legend .scenario-state,
-.priority-results-heading > span {
-  background: var(--surface-muted);
-  color: var(--ink);
-}
-.priority-crop-score { color: var(--blue); }
-.dashboard-brand > span { background: var(--cp-accent); color: var(--cp-on-accent); }
-
-.analysis-page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: 25px;
-}
-.calculator-page,
-.chart-preview-page {
-  max-width: 1380px;
-  margin: auto;
-  padding: 28px;
-}
-.chart-preview-page {
-  max-width: 1000px;
-}
-.calculator-page > h1,
-.chart-preview-page > h1 {
-  font-size: clamp(24px, 4vw, 36px);
-  letter-spacing: -1px;
-  margin-bottom: 15px;
-}
-.calculator-page > p,
-.chart-preview-page > p {
+.text-button {
   color: var(--muted);
 }
 .theme-control {
@@ -242,164 +94,6 @@
   border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
-}
-.fixture-switch {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  padding: 14px;
-  border: 1px solid var(--warning-border);
-  border-radius: 10px;
-  margin: 20px 0 28px;
-  font-size: 12px;
-}
-.fixture-switch a[aria-current] {
-  font-weight: 750;
-  text-decoration-thickness: 2px;
-}
-.calculator-section > .section-heading h2 {
-  font-size: 22px;
-}
-.calculator-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.calculator .panel {
-  padding: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  min-width: 0;
-}
-.calculator .panel-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.calculator .panel-heading h3 {
-  font-size: 16px;
-  margin: 0;
-}
-.calculator .step-number {
-  padding: 7px;
-  background: var(--soft-blue);
-  color: var(--blue);
-  border-radius: 7px;
-  font-size: 11px;
-}
-.calculator .section-description {
-  font-size: 12px;
-  margin: 15px 0 20px;
-}
-.calculator label {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 12px;
-  margin: 15px 0 8px;
-}
-.calculator input:not([type="checkbox"]):not([type="range"]),
-.calculator select {
-  min-height: 42px;
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 9px;
-}
-.calculator input[type="range"] {
-  width: 100%;
-  accent-color: var(--chart-blue);
-  min-height: 28px;
-  margin: 0;
-}
-.calculator .inline {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.calculator .inline > input {
-  flex: 1;
-}
-.calculator .history-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 10px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
-}
-.calculator .history-source {
-  grid-column: 1 / -1;
-}
-.calculator label.check {
-  flex-direction: row;
-  align-items: center;
-}
-.calculator details {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.calculator summary {
-  cursor: pointer;
-  font-size: 12px;
-}
-.calculator .map {
-  height: 250px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  z-index: 0;
-}
-.calculator .locations {
-  padding: 0;
-  list-style: none;
-}
-.calculator .locations button {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--surface-muted);
-  margin-top: 6px;
-  text-align: left;
-}
-.calculator .selected-location {
-  font-size: 12px;
-  margin-top: 12px;
-}
-.calculator .actions {
-  margin-top: 20px;
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-}
-.calculator .actions p {
-  margin: 0 auto 0 0;
-  font-size: 12px;
-}
-.calculator .range-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.calculator small {
-  font-size: 11px;
-  color: var(--muted);
 }
 .current-rotation {
   border: 1px solid var(--border);
@@ -880,12 +574,6 @@
   color: var(--ink);
   border-top: 1px solid var(--border);
 }
-.location-map-wrap {
-  min-width: 0;
-}
-.location-map-wrap .regional-map-context {
-  padding: 14px 0;
-}
 .regional-map-context h3 {
   font-size: 13px;
   margin: 0 0 9px;
@@ -953,36 +641,14 @@
 }
 
 @media (max-width: 1100px) {
-  .calculator-fields {
-    grid-template-columns: 1fr 1fr;
-  }
-  .calculator-fields > .panel:last-child {
-    grid-column: 1 / -1;
-  }
   .current-rotation li {
     flex-wrap: wrap;
   }
   .rotation-row-actions {
     margin-left: auto;
   }
-  .topbar-tools {
-    gap: 10px;
-  }
 }
 @media (max-width: 700px) {
-  .calculator-page,
-  .chart-preview-page {
-    padding: 18px 14px;
-  }
-  .calculator-fields {
-    grid-template-columns: 1fr;
-  }
-  .calculator-fields > .panel:last-child {
-    grid-column: auto;
-  }
-  .calculator .panel {
-    padding: 17px;
-  }
   .analysis-chart {
     padding: 16px;
   }
