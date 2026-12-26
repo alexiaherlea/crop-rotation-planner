@@ -3,7 +3,7 @@
 Offline and deterministic: it reads `validation/agronomic_reference_ro.json` and the checked-in
 17-point NASA POWER fixture (`tests/fixtures/agroclimate_points.json.gz`), computes each point's
 calendars with the engine's own code (`apply_regional_calendars`, the same call path as
-`pipeline._recommend_mode`) and compares them with the records as `docs/validation.md` describes.
+`pipeline._recommend_mode`) and compares them with the records as `docs/agriculture.md` describes.
 No agronomic formula is re-implemented here; year-specific context uses the engine's `Climate`
 methods. Nothing is downloaded.
 
